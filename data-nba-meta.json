@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-11-28T04:41:10Z",
+ "updated": "2026-11-28T15:27:10Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -249,7 +249,7 @@
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 17,
-   "rows": 4672
+   "rows": 4686
   },
   {
    "group": "DET",
@@ -267,7 +267,7 @@
    "group": "GSW",
    "file": "data-nba-logs-GSW.json",
    "players": 18,
-   "rows": 4936
+   "rows": 4949
   },
   {
    "group": "HOU",
@@ -285,13 +285,13 @@
    "group": "LAC",
    "file": "data-nba-logs-LAC.json",
    "players": 19,
-   "rows": 4755
+   "rows": 4769
   },
   {
    "group": "LAL",
    "file": "data-nba-logs-LAL.json",
    "players": 19,
-   "rows": 4919
+   "rows": 4934
   },
   {
    "group": "MEM",
@@ -321,7 +321,7 @@
    "group": "NOP",
    "file": "data-nba-logs-NOP.json",
    "players": 18,
-   "rows": 4363
+   "rows": 4376
   },
   {
    "group": "NYK",
@@ -357,7 +357,7 @@
    "group": "POR",
    "file": "data-nba-logs-POR.json",
    "players": 17,
-   "rows": 3952
+   "rows": 3965
   },
   {
    "group": "SAC",
@@ -369,7 +369,7 @@
    "group": "SAS",
    "file": "data-nba-logs-SAS.json",
    "players": 17,
-   "rows": 4375
+   "rows": 4388
   },
   {
    "group": "TOR",
@@ -381,7 +381,7 @@
    "group": "UTA",
    "file": "data-nba-logs-UTA.json",
    "players": 19,
-   "rows": 4768
+   "rows": 4780
   },
   {
    "group": "WAS",
@@ -391,15 +391,15 @@
   }
  ],
  "counts": {
-  "games": 8976,
-  "final": 8053,
+  "games": 9002,
+  "final": 8057,
   "players": 1196,
-  "player_games": 211807,
-  "quarter_points_ok": 172060,
-  "quarter_points_dropped": 250,
-  "q1_rebounds_ok": 170944,
+  "player_games": 211914,
+  "quarter_points_ok": 172291,
+  "quarter_points_dropped": 252,
+  "q1_rebounds_ok": 171177,
   "q1_rebounds_dropped": 1366,
-  "q1_assists_ok": 171784,
+  "q1_assists_ok": 172017,
   "q1_assists_dropped": 526
  },
  "problems": [],
