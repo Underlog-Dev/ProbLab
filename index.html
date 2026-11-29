@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="46a84668c83f">
+<meta name="proplab-build" content="60d518961265">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -7816,7 +7816,7 @@ __m['rectabs'] = (() => {
 // The Singles / Acca Builder / Hit Rates tabs of Hiwi's Section (Update 85).
 const { unitChip } = __m['units'];
 const recTabs = (sport, on) => { if (on === 'rec' || on === 'strict') on = 'singles'; /* Update 91: Strict is a tick box inside Singles, not a tab */ const h = p => (sport === 'football' ? `#/${p}` : `#/${sport}/${p}`);
-  return `<nav class="fpnav" aria-label="Recommended Plays"><div class="seg wrap rectabs">${[['singles', 'Singles'], ['acca', 'Accas'], ['form', 'Hit Rates'], ['bb', 'Builders'], ['saved', 'Saved']].map(([p, l]) => `<a href="${h(p)}"${p === on ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</div>${unitChip()}</nav>`; };
+  return `<nav class="fpnav" aria-label="Recommended Plays"><div class="seg wrap rectabs">${[['singles', 'Singles'], ['acca', 'Accas'], ['form', 'Hit Rates'], ['bb', 'Builders'], ['saved', 'Saved'], ['teams', 'Games by team']].map(([p, l]) => `<a href="${h(p)}"${p === on ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</div>${unitChip()}</nav>`; };
 
 
 return { recTabs };
@@ -10146,7 +10146,7 @@ const lineWord = (c, L) => (c.def.binary ? 'Yes' : `${Math.ceil(L)}+`);
 
 const EV_STEPS = [0, 0.025, 0.05, 0.075, 0.1, 0.15];
 const KEY = 'proplab.px.v1';
-const DEF = { mode: 'quick', target: 0.05, minP: '', onlyEV: false, sort: 'prob' };
+const DEF = { mode: 'quick', target: 0.05, minP: '', minOdds: '', onlyEV: false, sort: 'prob' };
 function pxPrefs() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch { return { ...DEF }; } }
 function savePxPrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* this visit only */ } }
 
@@ -10286,7 +10286,7 @@ function freshHtml(sport) {
 }
 /** Update 89 (owner, 14 Nov): the Strict tab (strict rules on) and the Singles tab (off) of Hiwi's Section. */
 function setStrict(sport, on) { const s = stateOf(sport); s.f.strict = !!on; if (on) s.f.value = false; s.kept.clear(); save(sport, s); }
-async function viewRecommended(root, sport) {
+async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams = open on Games by team (its own tab) */
   const A = sport === 'football' ? null : usAdapter(sport), s = stateOf(sport);
   s.oddsL = s.oddsL || new Map(); /* Update 122: the line each typed price was for; a new line clears it */
   let PX = null; /* Update 122: the Player Prop Explorer, when open: { pid, fid, name, y, kept } */
@@ -10300,7 +10300,7 @@ async function viewRecommended(root, sport) {
   if (!s.fx.size) for (const f of firstPick(all)) s.fx.add(fxIdOf(sport, f));
   const days = []; for (const f of all) { const d = ukDay(f); let e = days.find(x => x[0] === d); if (!e) days.push(e = [d, []]); e[1].push(f); }
   const sportName = { nba: 'NBA', nfl: 'NFL', football: 'football' }[sport];
-  root.innerHTML = `${recTabs(sport, 'singles')}<div id="recpg"><div class="hiwihead">${BEAR_ART}<div><h1 style="margin:0">Hiwi's Section</h1><p class="muted" style="margin:4px 0 0"><b>Recommended plays</b>, worked out by PropLab's model.</p></div></div>
+  root.innerHTML = `${recTabs(sport, how.teams ? 'teams' : 'singles')}<div id="recpg"><div class="hiwihead">${BEAR_ART}<div><h1 style="margin:0">Hiwi's Section</h1><p class="muted" style="margin:4px 0 0"><b>Recommended plays</b>, worked out by PropLab's model.</p></div></div>
     ${howToHtml(sport, sportName)}
     ${freshHtml(sport)}
     <details class="card recfx" id="recfx" ${s.fx.size ? '' : 'open'}><summary><b>1. Games</b> <span class="muted small" data-fxcount></span></summary><div class="row" style="border:0;padding:6px 0;gap:6px;flex-wrap:wrap">
@@ -10313,6 +10313,7 @@ async function viewRecommended(root, sport) {
     <details class="card recadv recmk" id="recmk" ${s.mkOpen ? 'open' : ''}><summary><b>3. Markets</b> <span class="muted small" data-mkcount>(every market)</span></summary><div data-mkbody><p class="xs muted">The markets appear once your games are worked out.</p></div></details>
     <div id="recout" style="margin-top:12px"></div></div>`;
   const pg = root.querySelector('#recpg'), out = pg.querySelector('#recout');
+  if (how.teams) pg.classList.add('pxmode');
   const fxCount = () => { const el = pg.querySelector('[data-fxcount]'); if (el) el.textContent = `${s.fx.size} selected`; applyLg(); };
   // competitions first (football): only the chosen competitions' games are listed and used; none chosen = every competition
   const shownF = f => sport !== 'football' || !s.lg.has(f.league);
@@ -10427,8 +10428,8 @@ async function viewRecommended(root, sport) {
       if (on && !el.querySelector('.sovrtag')) (el.querySelector('span') || el).insertAdjacentHTML('beforeend', ` <em class="sovrtag">set by the ${s.f.value ? 'value' : 'strict'} rules</em>`); if (!on) el.querySelectorAll('.sovrtag').forEach(t => t.remove()); }); };
   /* Update 123 (owner, 29 Nov): search a team and its main players (28+ minutes a game over his last 10, NBA) are listed at the top;
      tap one to open his Player Prop Explorer, then Back to the next. NFL and football list every player PropLab has markets for. */
-  let BR = null; /* Update 123: "Games by team" browser, when open: { t: team, fid } once a team is picked */
-  const render = (keepOrder = false) => { if (PX) { renderPX(); return; } if (BR) { renderBR(); return; } renderList(keepOrder); const tp = teamPanel(); out.insertAdjacentHTML('afterbegin', `<button type="button" class="btn primary pxbrowse" data-brgo>Games by team: tap a team, then a player</button>${tp}`); };
+  let BR = how.teams ? { t: null, y: 0, tab: true } : null; /* Update 123: "Games by team" browser, when open: { t: team, fid } once a team is picked */
+  const render = (keepOrder = false) => { if (PX) { renderPX(); return; } if (BR) { renderBR(); return; } renderList(keepOrder); const tp = teamPanel(); if (tp) out.insertAdjacentHTML('afterbegin', tp); };
   const renderList = (keepOrder = false) => {
     applySovr();
     const want = scope().map(id => s.cands.get(id) || []).flat(), o = opts(); slipRegister(want);
@@ -10630,6 +10631,9 @@ async function viewRecommended(root, sport) {
     let items = pxItems(); const c0 = items[0] && items[0].c;
     const minP = PXP.minP === '' ? null : Number(PXP.minP);
     if (minP != null) items = items.filter(x => x.rep.p * 100 >= minP - 1e-9);
+    /* Update 124 (owner, 29 Nov): Min odds. With your price typed, your price must be at least this; with none, the table's min odds must be. */
+    const minO = PXP.minOdds === '' ? null : Number(PXP.minOdds);
+    if (minO != null) items = items.filter(x => { const o = pxOddsFor(x); return (o.dec || minOdds(x.rep.p, PXP.target)) >= minO - 1e-9; });
     if (PXP.onlyEV) items = items.filter(x => { const o = pxOddsFor(x); return !o.dec || verdict(x.rep.p, o.dec, PXP.target).yes; }); /* no price yet: kept (never counted as negative EV) */
     items = sortPx(items, PXP.sort, PXP.target, pxEv, x => pxOddsFor(x).dec); current = items;
     const custom = !EV_STEPS.some(t => Math.abs(t - PXP.target) < 1e-9);
@@ -10639,10 +10643,11 @@ async function viewRecommended(root, sport) {
       <div class="pxctl"><span class="xs"><b>Minimum EV</b></span><div class="pxseg pxev" role="group">${EV_STEPS.map(t => `<button type="button" data-pxev="${t}" aria-pressed="${!custom && Math.abs(t - PXP.target) < 1e-9}">${pctT(t)}</button>`).join('')}<label class="pxcust${custom ? ' on' : ''}">Custom <input class="in" data-pxevc type="number" inputmode="decimal" step="0.5" min="0" value="${custom ? +(PXP.target * 100).toFixed(2) : ''}" placeholder="%" aria-label="Custom minimum EV %"></label></div></div>
       <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[['prob', 'Highest model %'], ['odds', 'Highest odds first'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${PXP.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="xs">Min model % <input class="in pxminp" data-pxminp type="number" inputmode="decimal" min="0" max="99" value="${esc(String(PXP.minP))}" placeholder="any"></label>
+        <label class="xs">Min odds <input class="in pxminp" data-pxmino type="number" inputmode="decimal" min="1" step="0.05" value="${esc(String(PXP.minOdds))}" placeholder="any"></label>
         <label class="xs pxonly"><input type="checkbox" data-pxonly ${PXP.onlyEV ? 'checked' : ''}> Only plays that meet it</label>
         <button type="button" class="chip" data-pxclear>Clear all odds</button></div>
-      <p class="xs muted pxnote">Model % is PropLab's estimate. A play is only called value once <b>you type a bookmaker price</b>: those prices are yours, not live odds. Min odds = the lowest price that gives ${pctT(PXP.target)} EV.${PXP.onlyEV ? ' Plays with no price typed stay on the list.' : ''}</p></div>`;
-    if (!items.length) { out.innerHTML = `${head}<div class="banner info"><b>No markets to show.</b> ${minP != null || PXP.onlyEV ? 'Your Min model % or "Only plays that meet it" hides them all.' : 'PropLab has too few games for this player to price any market.'}</div>`; return; }
+      <p class="xs muted pxnote">Model % is PropLab's estimate. A play is only called value once <b>you type a bookmaker price</b>: those prices are yours, not live odds. Min odds column = the lowest price that gives ${pctT(PXP.target)} EV. The Min odds box hides plays below it: your typed price if you have one, otherwise the min odds column.${PXP.onlyEV ? ' Plays with no price typed stay on the list.' : ''}</p></div>`;
+    if (!items.length) { out.innerHTML = `${head}<div class="banner info"><b>No markets to show.</b> ${minP != null || minO != null || PXP.onlyEV ? 'Your Min model %, Min odds or "Only plays that meet it" hides them all.' : 'PropLab has too few games for this player to price any market.'}</div>`; return; }
     const body = PXP.mode === 'detailed' ? `<div id="rcards" class="pxcards">${items.map(cardHtml).join('')}</div>`
       : `<div class="pxtable" role="table" aria-label="Every market for ${esc(PX.name)}"><div class="pxtr pxth" role="row"><span role="columnheader" class="pxmk">Market</span><span role="columnheader" class="pxln">Line</span><span role="columnheader" class="pxp">Model</span><span role="columnheader" class="pxmo">Min odds</span><span role="columnheader" class="pxod">Your odds</span><span role="columnheader" class="pxval">Value</span></div>
         ${items.map(x => { const o = pxOddsFor(x), id = `${x.c.id}|${x.side}`, mo = minOdds(x.rep.p, PXP.target);
@@ -10653,13 +10658,14 @@ async function viewRecommended(root, sport) {
             <span role="cell" class="pxval" aria-live="polite">${pxVerdictHtml(x).replace(/<span class="xs muted pxmin">.*$/, '')}</span></div>`; }).join('')}</div>`;
     out.innerHTML = head + body; if (PXP.mode === 'detailed') { syncButtons(); scrollBars(out); }
   }
+  const recTabHref = p => (sport === 'football' ? `#/${p}` : `#/${sport}/${p}`);
   const tName = t => (sport === 'football' ? t : A.teamName(t) || t);
   const mainPlayers = (t, fid) => { const P = new Map();
     for (const list of s.cands.values()) for (const c of list) { if (c.kind !== 'player' || c.team !== t || (fid && String(c.fid) !== String(fid))) continue; const k = `${c.pid}|${c.fid}`; if (P.has(k)) continue; P.set(k, { c, m: sport === 'nba' && c.card ? recentMinutes(c.card) : null }); }
     let L = [...P.values()]; if (sport === 'nba') L = L.filter(x => x.m != null && x.m >= STARTER_MIN).sort((a, b) => b.m - a.m); else L.sort((a, b) => a.c.name.localeCompare(b.c.name)); return L; };
   const playersHtml = L => (L.length ? `<div class="pxtl">${L.map(x => `<button type="button" class="pxtp" data-rpxp="${esc(`${x.c.pid}|${x.c.fid}`)}"><b>${esc(x.c.name)}</b>${x.m != null ? `<small>${x.m.toFixed(1)} min</small>` : ''}<span aria-hidden="true">›</span></button>`).join('')}</div><p class="xs muted" style="margin:6px 0 0">Tap a player to see every market and type the bookmaker's odds. Back brings you here.</p>` : `<p class="xs muted" style="margin:6px 0 0">${sport === 'nba' ? `No player on this team averages ${STARTER_MIN}+ minutes over his last 10 games.` : 'PropLab has no player markets for this team.'}</p>`);
   function renderBR() { const ids = [...s.fx].filter(id => byId.has(id) && s.cands.has(id));
-    const top = `<div class="pxhead card"><button type="button" class="btn" data-brback>‹ ${BR.t ? 'Games' : 'Back to plays'}</button>`;
+    const top = `<div class="pxhead card">${BR.t || !BR.tab ? `<button type="button" class="btn" data-brback>‹ ${BR.t ? 'Games' : 'Back to plays'}</button>` : ''}`;
     if (BR.t) { out.innerHTML = `${top}<div class="pxtitle"><b>${esc(tName(BR.t))}</b><div class="xs muted">${sport === 'nba' ? `Main players: ${STARTER_MIN}+ minutes a game over his last 10, most minutes first` : 'Players'}</div></div></div><div class="card">${playersHtml(mainPlayers(BR.t, BR.fid))}</div>`; return; }
     const games = ids.map(id => { const cs = (s.cands.get(id) || []).filter(c => c.kind === 'player' && c.team); const home = (cs.find(c => c.home) || {}).team, away = (cs.find(c => !c.home) || {}).team; return { id, f: (cs[0] || {}).f, home, away }; }).filter(g => g.home && g.away);
     out.innerHTML = `${top}<div class="pxtitle"><b>Games by team</b><div class="xs muted">The games you have ticked in 1. Games. Tap a team.</div></div></div>${games.length ? games.map(g => `<div class="card brgame"><div class="xs muted">${g.f ? esc(fmtKick(g.f)) : ''}</div><div class="brteams"><button type="button" class="brteam" data-brteam="${esc(g.away)}" data-brfid="${esc(g.id)}">${esc(tName(g.away))}</button><span class="brvs">${sport === 'football' ? 'v' : '@'}</span><button type="button" class="brteam" data-brteam="${esc(g.home)}" data-brfid="${esc(g.id)}">${esc(tName(g.home))}</button></div></div>`).join('') : '<div class="banner info">Tick some games in 1. Games first.</div>'}`; }
@@ -10680,6 +10686,7 @@ async function viewRecommended(root, sport) {
   pg.addEventListener('change', e => { if (!PX) return; const t = e.target;
     if (t.matches('[data-pxsort]')) { PXP.sort = t.value; savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxonly]')) { PXP.onlyEV = t.checked; savePxPrefs(PXP); renderPX(); }
+    else if (t.matches('[data-pxmino]')) { PXP.minOdds = t.value === '' || !(Number(t.value) > 1) ? '' : Number(t.value); savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxminp]')) { PXP.minP = t.value === '' ? '' : Math.max(0, Math.min(99, Number(t.value) || 0)); savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxevc]')) { const v = Number(t.value); if (t.value !== '' && v >= 0 && v <= 100) { PXP.target = v / 100; savePxPrefs(PXP); renderPX(); } } });
   pg.addEventListener('input', e => { if (!PX) return; const t = e.target.closest('[data-pxodds]'); if (!t) return; const row = t.closest('[data-pxrow]'), x = current.find(q => `${q.c.id}|${q.side}` === row.dataset.rid); if (!x) return;
@@ -10743,7 +10750,7 @@ async function viewRecommended(root, sport) {
     if (t.closest('[data-resort]')) { s.kept.clear(); render(); return; }
     const pn = t.closest('[data-rpx]'); if (pn) { const x0 = findX(pn); if (x0) openPX(x0.c); return; }
     if (t.closest('[data-brgo]')) { BR = { t: null, y: window.scrollY }; pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); return; }
-    if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); } return; }
+    if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else if (BR.tab) { location.hash = recTabHref('singles'); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); } return; }
     const bt = t.closest('[data-brteam]'); if (bt) { BR.t = bt.dataset.brteam; BR.fid = bt.dataset.brfid; render(); window.scrollTo(0, 0); return; }
     const tp = t.closest('[data-rpxp]'); if (tp) { const [pid, fid] = tp.dataset.rpxp.split('|'); for (const list of s.cands.values()) { const c = list.find(q => q.kind === 'player' && String(q.pid) === pid && String(q.fid) === fid); if (c) { openPX(c); return; } } return; }
     const card = t.closest('.rcard'); if (!card) return; const x = findX(card); if (!x) return;
@@ -14352,11 +14359,11 @@ const TABS = {
 };
 const SEARCH = { football: '#/players', nfl: '#/nfl/search', nba: '#/nba/search' };
 // Football page -> its page id (for the tab and for switching sport).
-const FB = { research: 'search', start: 'start', football: 'home', players: 'search', player: 'search', team: 'search', match: 'fixtures', fixtures: 'fixtures', plays: 'plays', hiwi: 'hiwi', finder: 'finder', rec: 'rec', strict: 'strict', singles: 'singles', acca: 'acca', form: 'form', bb: 'bb', saved: 'saved', myplays: 'myplays', model: 'model', value: 'value', about: 'about' };
+const FB = { research: 'search', start: 'start', football: 'home', players: 'search', player: 'search', team: 'search', match: 'fixtures', fixtures: 'fixtures', plays: 'plays', hiwi: 'hiwi', finder: 'finder', rec: 'rec', strict: 'strict', singles: 'singles', teams: 'teams', acca: 'acca', form: 'form', bb: 'bb', saved: 'saved', myplays: 'myplays', model: 'model', value: 'value', about: 'about' };
 const FB_HREF = { start: '#/start', home: '#/start', search: '#/players', fixtures: '#/fixtures', plays: '#/plays', hiwi: '#/hiwi', finder: '#/finder', rec: '#/rec', myplays: '#/myplays', model: '#/model', value: '#/value', about: '#/about' };
 const NBA_HREF = { matchups: '#/nba/matchups', start: '#/nba/start', home: '#/nba/start', search: '#/nba/search', fixtures: '#/nba/fixtures', plays: '#/nba/plays', hiwi: '#/nba/hiwi', finder: '#/nba/finder', rec: '#/nba/rec', myplays: '#/nba/myplays', model: '#/nba/model', value: '#/nba/value', about: '#/about' };
 const NFL_HREF = { matchups: '#/nfl/matchups', start: '#/nfl/start', home: '#/nfl/start', search: '#/nfl/search', fixtures: '#/nfl/fixtures', plays: '#/nfl/plays', hiwi: '#/nfl/hiwi', finder: '#/nfl/finder', rec: '#/nfl/rec', myplays: '#/nfl/myplays', model: '#/nfl/model', value: '#/nfl/value', about: '#/about' };
-const TITLES = { strict: 'Strict plays', singles: 'Singles', bb: 'Bet Builders', saved: 'Saved plays', form: 'Hit Rates', acca: 'Acca Builder', model: 'Model Performance', myplays: 'My Plays', rec: "Hiwi's Section", matchups: 'Team matchups', research: 'Player research', start: 'Start', picks: 'Recommended Plays', performance: 'Model Performance', home: 'Home', search: 'Search', fixtures: 'Fixtures', plays: 'Plays', hiwi: "Find Your Own", finder: 'Hit Rate Finder', value: 'Value Research', about: 'Data & sources', player: 'Player', team: 'Team', match: 'Match research' };
+const TITLES = { strict: 'Strict plays', singles: 'Singles', teams: 'Games by team', bb: 'Bet Builders', saved: 'Saved plays', form: 'Hit Rates', acca: 'Acca Builder', model: 'Model Performance', myplays: 'My Plays', rec: "Hiwi's Section", matchups: 'Team matchups', research: 'Player research', start: 'Start', picks: 'Recommended Plays', performance: 'Model Performance', home: 'Home', search: 'Search', fixtures: 'Fixtures', plays: 'Plays', hiwi: "Find Your Own", finder: 'Hit Rate Finder', value: 'Value Research', about: 'Data & sources', player: 'Player', team: 'Team', match: 'Match research' };
 
 /* Update 95 (owner: "this page keeps going blank"): a download that stalls (signal drops, or the app goes to the background mid-load on an iPhone)
    used to leave the page empty for good. Now every download gives up after 25 s (45 s for the big files), so the page can say so and offer Retry. */
@@ -14429,7 +14436,7 @@ function chrome(w) {
   $('#topctl').innerHTML = sp ? `<label class="sportsel"><span class="vh">Sport</span><select id="sportsel" aria-label="Sport">${Object.entries(SPORTS).map(([k, s]) => `<option value="${k}" ${k === sp ? 'selected' : ''}>${s.label} ${s.emoji}</option>`).join('')}</select></label>
     <a class="searchbtn" href="${SEARCH[sp]}" aria-label="Search ${SPORTS[sp].label}">${ICON.search}</a>` : '';
   const tabs = sp ? TABS[sp] : [];
-  const active = sp === 'football' ? ({ plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec' }[FB[w.page]] || FB[w.page]) : sp === 'nba' ? ({ player: 'search', plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec' }[w.page] || w.page) : ({ player: 'search', team: 'search', picks: 'rec', plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec', performance: 'value' }[w.page] || w.page);
+  const active = sp === 'football' ? ({ plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec', teams: 'rec', teams: 'rec' }[FB[w.page]] || FB[w.page]) : sp === 'nba' ? ({ player: 'search', plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec', teams: 'rec', teams: 'rec' }[w.page] || w.page) : ({ player: 'search', team: 'search', picks: 'rec', plays: 'rec', finder: 'rec', acca: 'rec', form: 'rec', bb: 'rec', saved: 'rec', strict: 'rec', singles: 'rec', teams: 'rec', performance: 'value' }[w.page] || w.page);
   $('#nav').hidden = !sp; $('#nav').style.setProperty('--tabs', String(tabs.length || 5)); // one column per tab (no empty slot)
   $('#nav').innerHTML = tabs.map(([k, l, h, i]) => `<a href="${h}" class="${k === active ? 'on' : ''}${k === 'rec' || k === 'hiwi' ? ' hiwitab' : ''}" ${k === active ? 'aria-current="page"' : ''}>${i === 'bear' ? BEAR_ICON : ICON[i]}<span class="f">${esc(l)}</span><span class="s">${esc(l)}</span></a>`).join('');
   document.body.dataset.sport = sp || 'hub';
@@ -14442,7 +14449,7 @@ const HIDDEN_MODEL = w => (w.sport === 'nfl' && ['picks', 'performance', 'plays'
 const OLD_HOME = w => (w.sport === 'football' && w.page === 'football' ? '#/start' : w.sport === 'nfl' && w.page === 'home' ? '#/nfl/start' : w.sport === 'nba' && w.page === 'home' ? '#/nba/start' : null);
 // Find Plays groups the ranked hit-rate list (Finder) and the match-by-match lists (Plays) as two tabs of one journey.
 const FP = { football: [['rec', "Hiwi's Section", '#/rec'], ['finder', 'Hit rates', '#/finder'], ['plays', 'By match', '#/plays']], nba: [['rec', "Hiwi's Section", '#/nba/rec'], ['finder', 'Hit rates', '#/nba/finder'], ['plays', 'By match', '#/nba/plays']], nfl: [['rec', "Hiwi's Section", '#/nfl/rec'], ['finder', 'Hit rates', '#/nfl/finder']] };
-const fpNav = w => { const t = FP[w.sport]; const pg = w.page; if (pg === 'rec' || pg === 'acca' || pg === 'form' || pg === 'bb' || pg === 'saved' || pg === 'strict' || pg === 'singles') return ''; /* those pages carry their own Singles / Acca Builder tabs */ if (!t || t.length < 2 || !t.some(([k]) => k === pg)) return '';
+const fpNav = w => { const t = FP[w.sport]; const pg = w.page; if (pg === 'rec' || pg === 'acca' || pg === 'form' || pg === 'bb' || pg === 'saved' || pg === 'strict' || pg === 'singles' || pg === 'teams') return ''; /* those pages carry their own Singles / Acca Builder tabs */ if (!t || t.length < 2 || !t.some(([k]) => k === pg)) return '';
   return `<nav class="fpnav" aria-label="Plays"><span class="xs muted">Plays:</span><div class="seg">${t.map(([k, l, h]) => `<a href="${h}" class="${k === pg ? 'on' : ''}" ${k === pg ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</div></nav>`; };
 // Back to Plays (owner request 21 Oct, evening): tapping a player's name remembers the page and its scroll position; returning to that page
 // (the Back to Plays button or the browser's Back) restores it. Find Your Own also restores its exact card order (see v-hiwi.js).
@@ -14486,15 +14493,15 @@ async function render() {
     if (w.sport === 'nba' && nba.status === 'loading') { body.innerHTML = SKEL; return; }
     if (w.sport === 'nba' && nba.status === 'error') { body.innerHTML = loadFail(nba.error); return finish(); }
     if (w.sport === 'nba') {
-      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nba'), acca: x => viewAcca(x, 'nba'), form: x => viewHitRates(x, 'nba'), bb: x => viewBuilders(x, 'nba'), saved: x => viewSaved(x, 'nba'), strict: x => { setStrict('nba', true); return viewRecommended(x, 'nba'); }, singles: x => viewRecommended(x, 'nba'), research: x => viewResearch(x, 'nba', w.arg), start: x => viewStart(x, 'nba'), value: x => viewNbaValue(x, w.r), search: viewNbaSearch, player: x => viewNbaPlayer(x, w.arg), fixtures: viewNbaFixtures, hiwi: x => viewHiwi(x, w.r, 'nba'), finder: x => viewNbaFinder(x, w.r), plays: x => viewNbaPlays(x, w.r), matchups: x => viewNbaMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNbaFixtures;
+      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nba'), acca: x => viewAcca(x, 'nba'), form: x => viewHitRates(x, 'nba'), bb: x => viewBuilders(x, 'nba'), saved: x => viewSaved(x, 'nba'), strict: x => { setStrict('nba', true); return viewRecommended(x, 'nba'); }, singles: x => viewRecommended(x, 'nba'), teams: x => viewRecommended(x, 'nba', { teams: true }), research: x => viewResearch(x, 'nba', w.arg), start: x => viewStart(x, 'nba'), value: x => viewNbaValue(x, w.r), search: viewNbaSearch, player: x => viewNbaPlayer(x, w.arg), fixtures: viewNbaFixtures, hiwi: x => viewHiwi(x, w.r, 'nba'), finder: x => viewNbaFinder(x, w.r), plays: x => viewNbaPlays(x, w.r), matchups: x => viewNbaMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNbaFixtures;
       await V(body); return finish();
     }
     if (!w.sport) return void viewSports(body);
     if (w.sport === 'nfl') {
-      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nfl'), acca: x => viewAcca(x, 'nfl'), form: x => viewHitRates(x, 'nfl'), bb: x => viewBuilders(x, 'nfl'), saved: x => viewSaved(x, 'nfl'), strict: x => { setStrict('nfl', true); return viewRecommended(x, 'nfl'); }, singles: x => viewRecommended(x, 'nfl'), research: x => viewResearch(x, 'nfl', w.arg), start: x => viewStart(x, 'nfl'), home: viewNflHome, search: viewNflSearch, player: x => viewNflPlayer(x, w.arg), team: x => viewNflTeam(x, w.arg), fixtures: viewNflFixtures, plays: viewNflRecommended, hiwi: x => viewHiwi(x, w.r, 'nfl'), finder: viewNflFinder, value: x => usValuePage(x, w.r, 'nfl') /* the model calculator (viewNflEv) is hidden with Model Picks */, picks: viewNflRecommended, performance: viewNflPerformance, matchups: x => viewNflMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNflHome;
+      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nfl'), acca: x => viewAcca(x, 'nfl'), form: x => viewHitRates(x, 'nfl'), bb: x => viewBuilders(x, 'nfl'), saved: x => viewSaved(x, 'nfl'), strict: x => { setStrict('nfl', true); return viewRecommended(x, 'nfl'); }, singles: x => viewRecommended(x, 'nfl'), teams: x => viewRecommended(x, 'nfl', { teams: true }), research: x => viewResearch(x, 'nfl', w.arg), start: x => viewStart(x, 'nfl'), home: viewNflHome, search: viewNflSearch, player: x => viewNflPlayer(x, w.arg), team: x => viewNflTeam(x, w.arg), fixtures: viewNflFixtures, plays: viewNflRecommended, hiwi: x => viewHiwi(x, w.r, 'nfl'), finder: viewNflFinder, value: x => usValuePage(x, w.r, 'nfl') /* the model calculator (viewNflEv) is hidden with Model Picks */, picks: viewNflRecommended, performance: viewNflPerformance, matchups: x => viewNflMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNflHome;
       await V(body); return finish();
     }
-    const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'football'), acca: x => viewAcca(x, 'football'), form: x => viewHitRates(x, 'football'), bb: x => viewBuilders(x, 'football'), saved: x => viewSaved(x, 'football'), strict: x => { setStrict('football', true); return viewRecommended(x, 'football'); }, singles: x => viewRecommended(x, 'football'), research: (x, rr) => viewResearch(x, 'football', rr.arg), start: x => viewStart(x, 'football'), football: viewHome, players: viewPlayers, player: viewPlayer, team: viewTeam, fixtures: viewFixtures, plays: viewPlays, match: viewMatch, finder: viewFinder, value: viewValue, about: viewAbout, hiwi: (x, r) => viewHiwi(x, r, 'football') }[w.page] || viewHome;
+    const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'football'), acca: x => viewAcca(x, 'football'), form: x => viewHitRates(x, 'football'), bb: x => viewBuilders(x, 'football'), saved: x => viewSaved(x, 'football'), strict: x => { setStrict('football', true); return viewRecommended(x, 'football'); }, singles: x => viewRecommended(x, 'football'), teams: x => viewRecommended(x, 'football', { teams: true }), research: (x, rr) => viewResearch(x, 'football', rr.arg), start: x => viewStart(x, 'football'), football: viewHome, players: viewPlayers, player: viewPlayer, team: viewTeam, fixtures: viewFixtures, plays: viewPlays, match: viewMatch, finder: viewFinder, value: viewValue, about: viewAbout, hiwi: (x, r) => viewHiwi(x, r, 'football') }[w.page] || viewHome;
     await V(body, w.r);
   } catch (e) { console.error(e); body.innerHTML = `<div class="banner bad"><b>Something went wrong on this page.</b><br>${esc(e.message)}</div>`; }
   finish();
