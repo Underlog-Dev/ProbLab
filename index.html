@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="e3c8a69e73c9">
+<meta name="proplab-build" content="46a84668c83f">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1016,6 +1016,18 @@ details.bldat>summary.bldh::after{content:'▸';position:absolute;right:4px;top:
 /* Update 122: the Kelly tab fits a phone header (it pushed the page 90px sideways on a 390px screen) */
 .bankslot{flex:0 0 auto}
 @media (max-width:520px){.stk-w{display:none}.stk-tab{padding:4px 7px}.top-in{gap:8px}}
+/* Update 123: team search, main players */
+.pxteam{margin-bottom:10px}
+.pxtl{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pxtp{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid rgba(127,127,127,.4);border-radius:10px;background:transparent;color:inherit;font-size:15px;text-align:left;cursor:pointer}
+.pxtp small{opacity:.7;margin-left:auto}
+.pxtp span{opacity:.6;font-size:18px}
+/* Update 123: Games by team */
+.pxbrowse{width:100%;margin-bottom:10px}
+.brgame{margin-bottom:8px}
+.brteams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-top:6px}
+.brteam{padding:14px 8px;border:1px solid rgba(127,127,127,.45);border-radius:10px;background:transparent;color:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.brvs{opacity:.6}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -10139,8 +10151,10 @@ function pxPrefs() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(
 function savePxPrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* this visit only */ } }
 
 /** Sort the explorer list. ev / minOdds need the typed prices (via evOf); plays without a price go last for EV. */
-function sortPx(list, how, target, evOf) {
+function sortPx(list, how, target, evOf, oddsOf) {
   const a = list.slice();
+  /* highest odds first: the prices you typed, biggest first; then the rest by their min odds, biggest first */
+  if (how === 'odds') return a.sort((x, y) => { const ox = oddsOf ? oddsOf(x) : null, oy = oddsOf ? oddsOf(y) : null; if (ox && oy) return oy - ox; if (ox) return -1; if (oy) return 1; return minOdds(y.rep.p, target) - minOdds(x.rep.p, target); });
   if (how === 'ev') return a.sort((x, y) => { const ex = evOf(x), ey = evOf(y); if (ex == null && ey == null) return y.rep.p - x.rep.p; if (ex == null) return 1; if (ey == null) return -1; return ey - ex; });
   if (how === 'min') return a.sort((x, y) => minOdds(x.rep.p, target) - minOdds(y.rep.p, target));
   if (how === 'conf') return a.sort((x, y) => (y.rep.conf.rank - x.rep.conf.rank) || (y.rep.p - x.rep.p));
@@ -10411,8 +10425,11 @@ async function viewRecommended(root, sport) {
   const applySovr = () => { const box = pg.querySelector('#recflt'); if (!box) return; const on = !!(s.f.strict || s.f.value); box.classList.toggle('strictmode', on);
     box.querySelectorAll('.sovr').forEach(el => { el.setAttribute('aria-disabled', on ? 'true' : 'false'); el.querySelectorAll('input, button, select').forEach(c => { c.disabled = on; });
       if (on && !el.querySelector('.sovrtag')) (el.querySelector('span') || el).insertAdjacentHTML('beforeend', ` <em class="sovrtag">set by the ${s.f.value ? 'value' : 'strict'} rules</em>`); if (!on) el.querySelectorAll('.sovrtag').forEach(t => t.remove()); }); };
-  const render = (keepOrder = false) => {
-    if (PX) { renderPX(); return; }
+  /* Update 123 (owner, 29 Nov): search a team and its main players (28+ minutes a game over his last 10, NBA) are listed at the top;
+     tap one to open his Player Prop Explorer, then Back to the next. NFL and football list every player PropLab has markets for. */
+  let BR = null; /* Update 123: "Games by team" browser, when open: { t: team, fid } once a team is picked */
+  const render = (keepOrder = false) => { if (PX) { renderPX(); return; } if (BR) { renderBR(); return; } renderList(keepOrder); const tp = teamPanel(); out.insertAdjacentHTML('afterbegin', `<button type="button" class="btn primary pxbrowse" data-brgo>Games by team: tap a team, then a player</button>${tp}`); };
+  const renderList = (keepOrder = false) => {
     applySovr();
     const want = scope().map(id => s.cands.get(id) || []).flat(), o = opts(); slipRegister(want);
     drawMarkets(want); const off = new Set(s.f.mkOff);
@@ -10614,13 +10631,13 @@ async function viewRecommended(root, sport) {
     const minP = PXP.minP === '' ? null : Number(PXP.minP);
     if (minP != null) items = items.filter(x => x.rep.p * 100 >= minP - 1e-9);
     if (PXP.onlyEV) items = items.filter(x => { const o = pxOddsFor(x); return !o.dec || verdict(x.rep.p, o.dec, PXP.target).yes; }); /* no price yet: kept (never counted as negative EV) */
-    items = sortPx(items, PXP.sort, PXP.target, pxEv); current = items;
+    items = sortPx(items, PXP.sort, PXP.target, pxEv, x => pxOddsFor(x).dec); current = items;
     const custom = !EV_STEPS.some(t => Math.abs(t - PXP.target) < 1e-9);
     const head = `<div class="pxhead card"><button type="button" class="btn" data-pxback>‹ Back</button>
       <div class="pxtitle"><b>${esc(PX.name)}</b>${c0 ? `<div class="xs muted">${sport === 'football' ? `${esc(c0.f.home)} v ${esc(c0.f.away)}` : `${esc(c0.team)} ${c0.home ? 'v' : '@'} ${esc(c0.opp)}`} · ${esc(fmtKick(c0.f))}</div>` : ''}</div>
       <div class="pxseg" role="group" aria-label="View"><button type="button" data-pxmode="quick" aria-pressed="${PXP.mode === 'quick'}">Quick view</button><button type="button" data-pxmode="detailed" aria-pressed="${PXP.mode === 'detailed'}">Detailed view</button></div>
       <div class="pxctl"><span class="xs"><b>Minimum EV</b></span><div class="pxseg pxev" role="group">${EV_STEPS.map(t => `<button type="button" data-pxev="${t}" aria-pressed="${!custom && Math.abs(t - PXP.target) < 1e-9}">${pctT(t)}</button>`).join('')}<label class="pxcust${custom ? ' on' : ''}">Custom <input class="in" data-pxevc type="number" inputmode="decimal" step="0.5" min="0" value="${custom ? +(PXP.target * 100).toFixed(2) : ''}" placeholder="%" aria-label="Custom minimum EV %"></label></div></div>
-      <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[['prob', 'Highest model %'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${PXP.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[['prob', 'Highest model %'], ['odds', 'Highest odds first'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${PXP.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="xs">Min model % <input class="in pxminp" data-pxminp type="number" inputmode="decimal" min="0" max="99" value="${esc(String(PXP.minP))}" placeholder="any"></label>
         <label class="xs pxonly"><input type="checkbox" data-pxonly ${PXP.onlyEV ? 'checked' : ''}> Only plays that meet it</label>
         <button type="button" class="chip" data-pxclear>Clear all odds</button></div>
@@ -10636,8 +10653,22 @@ async function viewRecommended(root, sport) {
             <span role="cell" class="pxval" aria-live="polite">${pxVerdictHtml(x).replace(/<span class="xs muted pxmin">.*$/, '')}</span></div>`; }).join('')}</div>`;
     out.innerHTML = head + body; if (PXP.mode === 'detailed') { syncButtons(); scrollBars(out); }
   }
-  const openPX = c => { PX = { pid: c.pid, fid: String(c.fid), name: c.name, y: window.scrollY, kept: new Map(s.kept) }; s.kept.clear(); pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); };
-  const closePX = () => { const y = PX.y; s.kept = PX.kept; PX = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); };
+  const tName = t => (sport === 'football' ? t : A.teamName(t) || t);
+  const mainPlayers = (t, fid) => { const P = new Map();
+    for (const list of s.cands.values()) for (const c of list) { if (c.kind !== 'player' || c.team !== t || (fid && String(c.fid) !== String(fid))) continue; const k = `${c.pid}|${c.fid}`; if (P.has(k)) continue; P.set(k, { c, m: sport === 'nba' && c.card ? recentMinutes(c.card) : null }); }
+    let L = [...P.values()]; if (sport === 'nba') L = L.filter(x => x.m != null && x.m >= STARTER_MIN).sort((a, b) => b.m - a.m); else L.sort((a, b) => a.c.name.localeCompare(b.c.name)); return L; };
+  const playersHtml = L => (L.length ? `<div class="pxtl">${L.map(x => `<button type="button" class="pxtp" data-rpxp="${esc(`${x.c.pid}|${x.c.fid}`)}"><b>${esc(x.c.name)}</b>${x.m != null ? `<small>${x.m.toFixed(1)} min</small>` : ''}<span aria-hidden="true">›</span></button>`).join('')}</div><p class="xs muted" style="margin:6px 0 0">Tap a player to see every market and type the bookmaker's odds. Back brings you here.</p>` : `<p class="xs muted" style="margin:6px 0 0">${sport === 'nba' ? `No player on this team averages ${STARTER_MIN}+ minutes over his last 10 games.` : 'PropLab has no player markets for this team.'}</p>`);
+  function renderBR() { const ids = [...s.fx].filter(id => byId.has(id) && s.cands.has(id));
+    const top = `<div class="pxhead card"><button type="button" class="btn" data-brback>‹ ${BR.t ? 'Games' : 'Back to plays'}</button>`;
+    if (BR.t) { out.innerHTML = `${top}<div class="pxtitle"><b>${esc(tName(BR.t))}</b><div class="xs muted">${sport === 'nba' ? `Main players: ${STARTER_MIN}+ minutes a game over his last 10, most minutes first` : 'Players'}</div></div></div><div class="card">${playersHtml(mainPlayers(BR.t, BR.fid))}</div>`; return; }
+    const games = ids.map(id => { const cs = (s.cands.get(id) || []).filter(c => c.kind === 'player' && c.team); const home = (cs.find(c => c.home) || {}).team, away = (cs.find(c => !c.home) || {}).team; return { id, f: (cs[0] || {}).f, home, away }; }).filter(g => g.home && g.away);
+    out.innerHTML = `${top}<div class="pxtitle"><b>Games by team</b><div class="xs muted">The games you have ticked in 1. Games. Tap a team.</div></div></div>${games.length ? games.map(g => `<div class="card brgame"><div class="xs muted">${g.f ? esc(fmtKick(g.f)) : ''}</div><div class="brteams"><button type="button" class="brteam" data-brteam="${esc(g.away)}" data-brfid="${esc(g.id)}">${esc(tName(g.away))}</button><span class="brvs">${sport === 'football' ? 'v' : '@'}</span><button type="button" class="brteam" data-brteam="${esc(g.home)}" data-brfid="${esc(g.id)}">${esc(tName(g.home))}</button></div></div>`).join('') : '<div class="banner info">Tick some games in 1. Games first.</div>'}`; }
+  const teamPanel = () => { const q = norm(s.f.q); if (!q) return '';
+    const fids = new Set(scope()), want = [...s.cands.entries()].filter(([id]) => fids.has(id)).flatMap(([, l]) => l).filter(c => c.kind === 'player' && c.team);
+    const teams = [...new Set(want.filter(c => norm(`${c.team} ${tName(c.team)}`).includes(q)).map(c => c.team))]; if (!teams.length) return '';
+    return teams.map(t => `<div class="card pxteam" data-pxteam="${esc(t)}"><b>${esc(tName(t))}: ${sport === 'nba' ? `main players (${STARTER_MIN}+ min a game, last 10)` : 'players'}</b>${playersHtml(mainPlayers(t, null).filter(x => fids.has(x.c.fid) || fids.has(String(x.c.fid))))}</div>`).join(''); };
+  const openPX = c => { if (BR) pg.classList.add('pxmode'); PX = { pid: c.pid, fid: String(c.fid), name: c.name, y: window.scrollY, kept: new Map(s.kept) }; s.kept.clear(); pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); };
+  const closePX = () => { const y = PX.y; s.kept = PX.kept; PX = null; if (!BR) pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); };
   pg.addEventListener('click', e => { if (!PX) return; const t = e.target;
     if (t.closest('[data-pxback]')) { closePX(); return; }
     const m = t.closest('[data-pxmode]'); if (m) { PXP.mode = m.dataset.pxmode; savePxPrefs(PXP); renderPX(); return; }
@@ -10711,6 +10742,10 @@ async function viewRecommended(root, sport) {
     if (t.closest('[data-rmore]')) { s.shown += 30; render(true); return; }
     if (t.closest('[data-resort]')) { s.kept.clear(); render(); return; }
     const pn = t.closest('[data-rpx]'); if (pn) { const x0 = findX(pn); if (x0) openPX(x0.c); return; }
+    if (t.closest('[data-brgo]')) { BR = { t: null, y: window.scrollY }; pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); return; }
+    if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); } return; }
+    const bt = t.closest('[data-brteam]'); if (bt) { BR.t = bt.dataset.brteam; BR.fid = bt.dataset.brfid; render(); window.scrollTo(0, 0); return; }
+    const tp = t.closest('[data-rpxp]'); if (tp) { const [pid, fid] = tp.dataset.rpxp.split('|'); for (const list of s.cands.values()) { const c = list.find(q => q.kind === 'player' && String(q.pid) === pid && String(q.fid) === fid); if (c) { openPX(c); return; } } return; }
     const card = t.closest('.rcard'); if (!card) return; const x = findX(card); if (!x) return;
     const rw = t.closest('[data-rwin]'); if (rw) { const id = `${x.c.id}|${x.side}`; WINSEL.set(id, rw.dataset.rwin); BOXSEL.delete(id); repaint(card, x); return; }
     const rb = t.closest('[data-rbar]'); if (rb) { const id = `${x.c.id}|${x.side}`; if (BOXSEL.get(id) === rb.dataset.rbar) BOXSEL.delete(id); else BOXSEL.set(id, rb.dataset.rbar); repaint(card, x); return; }
