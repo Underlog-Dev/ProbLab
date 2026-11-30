@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="1bf03deeee44">
+<meta name="proplab-build" content="d7d904730b8b">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1035,6 +1035,13 @@ details.bldat>summary.bldh::after{content:'▸';position:absolute;right:4px;top:
 
 /* Update 126 */
 .pxrow2 .pxmino{width:72px}
+/* Update 127: Quick view rows open to hit rates and bars; form minimums */
+.pxexpb{background:none;border:0;color:inherit;font-size:14px;padding:0 6px 0 0;cursor:pointer;line-height:1}
+.pxexp{margin:0;padding:8px 10px 10px;border-top:1px dashed rgba(127,127,127,.35);border-radius:0;box-shadow:none;background:rgba(127,127,127,.06)}
+.pxexp .rhits{margin-top:0}
+.pxform{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%}
+.pxform label{display:flex;align-items:center;gap:4px}
+.pxform .pxminp{width:48px}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -10153,7 +10160,7 @@ const lineWord = (c, L) => (c.def.binary ? 'Yes' : `${Math.ceil(L)}+`);
 
 const EV_STEPS = [0, 0.025, 0.05, 0.075, 0.1, 0.15];
 const KEY = 'proplab.px.v1';
-const DEF = { mode: 'quick', target: 0.05, minP: '', minOdds: '', onlyEV: false, sort: 'prob' };
+const DEF = { mode: 'quick', target: 0.05, minP: '', minOdds: '', l5Min: '', l10Min: '', l20Min: '', h2hMin: '', onlyEV: false, sort: 'prob' };
 function pxPrefs() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch { return { ...DEF }; } }
 function savePxPrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* this visit only */ } }
 
@@ -10636,10 +10643,17 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     return outL; };
   /* Update 125 (owner, 29 Nov): a market whose line you moved stays where it is (no re-sort) and stays on the page even if it now
      falls below your filters (Min model %, Min odds, Only plays that meet it): it is highlighted instead. */
+  /* Update 127: Quick view rows open (▸) to the card's hit rates (season, last 5/10/20, all, v opponent) and bars, without leaving the table. */
+  const PXOPEN = new Set();
+  const pxExpHtml = x => { const t = document.createElement('div'); t.innerHTML = cardHtml(x); const card = t.firstElementChild, hits = card.querySelector('.rhits'), mu = card.querySelector('.hmu');
+    return `<div class="rcard pxexp" data-rid="${esc(`${x.c.id}|${x.side}`)}">${hits ? hits.outerHTML : ''}${barsHtml(x)}${mu ? mu.outerHTML : ''}${sport === 'nfl' ? nflMuHtml(x.c, x.rep) : ''}</div>`; };
   const pxPass = x => { const o = pxOddsFor(x), minP = PXP.minP === '' ? null : Number(PXP.minP), minO = PXP.minOdds === '' ? null : Number(PXP.minOdds);
       if (minP != null && x.rep.p * 100 < minP - 1e-9) return false;
       if (minO != null && (o.dec || minOdds(x.rep.p, PXP.target)) < minO - 1e-9) return false;
       if (PXP.onlyEV && o.dec && !verdict(x.rep.p, o.dec, PXP.target).yes) return false; /* no price yet: kept (never counted as negative EV) */
+      /* Update 127 (owner, 30 Nov): the same form minimums as Singles. Last 5/10/20 = hits at the line shown; H2H = % v tonight's opponent. Blank = ignored. */
+      const hr = x.rep.hr || {}; for (const w of ['l5', 'l10', 'l20']) { const m = PXP[`${w}Min`]; if (m !== '' && m != null && !(hr[w] && hr[w].hit >= Number(m))) return false; }
+      if (PXP.h2hMin !== '' && PXP.h2hMin != null) { const vo = vsOppOf(x.c, x.rep.L, x.side); if (!vo || !vo.n || (vo.hit / vo.n) * 100 < Number(PXP.h2hMin) - 1e-9) return false; }
       return true; };
   function renderPX(keepOrder = false) {
     let items = pxItems(); const c0 = items[0] && items[0].c;
@@ -10659,18 +10673,19 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[['prob', 'Highest model %'], ['odds', 'Highest odds first'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${PXP.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="xs">Min model % <input class="in pxminp" data-pxminp type="number" inputmode="decimal" min="0" max="99" value="${esc(String(PXP.minP))}" placeholder="any"></label>
         <label class="xs">Min odds <input class="in pxminp pxmino" data-pxmino type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(String(PXP.minOddsTxt || PXP.minOdds))}" placeholder="any"></label>
+        <span class="pxform xs"><b>Form minimums</b> ${[['l5', 'Last 5', 5], ['l10', 'Last 10', 10], ['l20', 'Last 20', 20]].map(([w, l, n]) => `<label>${l} <input class="in pxminp" data-pxform="${w}Min" type="number" inputmode="numeric" min="0" max="${n}" value="${esc(String(PXP[`${w}Min`] ?? ''))}" placeholder="–"></label>`).join('')}<label>H2H % <input class="in pxminp" data-pxform="h2hMin" type="number" inputmode="numeric" min="0" max="100" value="${esc(String(PXP.h2hMin ?? ''))}" placeholder="–"></label></span>
         <label class="xs pxonly"><input type="checkbox" data-pxonly ${PXP.onlyEV ? 'checked' : ''}> Only plays that meet it</label>
         <button type="button" class="chip" data-pxclear>Clear all odds</button></div>
       <p class="xs muted pxnote">Model % is PropLab's estimate. A play is only called value once <b>you type a bookmaker price</b>: those prices are yours, not live odds. Min odds column = the lowest price that gives ${pctT(PXP.target)} EV. The Min odds box hides plays below it: your typed price if you have one, otherwise the min odds column.${PXP.onlyEV ? ' Plays with no price typed stay on the list.' : ''}</p></div>`;
-    if (!items.length) { out.innerHTML = `${head}<div class="banner info"><b>No markets to show.</b> ${minP != null || minO != null || PXP.onlyEV ? 'Your Min model %, Min odds or "Only plays that meet it" hides them all.' : 'PropLab has too few games for this player to price any market.'}</div>`; return; }
+    if (!items.length) { out.innerHTML = `${head}<div class="banner info"><b>No markets to show.</b> ${minP != null || minO != null || PXP.onlyEV || ['l5Min', 'l10Min', 'l20Min', 'h2hMin'].some(k => PXP[k] !== '' && PXP[k] != null) ? 'Your filters (Min model %, Min odds, form minimums or "Only plays that meet it") hide them all.' : 'PropLab has too few games for this player to price any market.'}</div>`; return; }
     const body = PXP.mode === 'detailed' ? `<div id="rcards" class="pxcards">${items.map(cardHtml).join('')}</div>`
       : `<div class="pxtable" role="table" aria-label="Every market for ${esc(PX.name)}"><div class="pxtr pxth" role="row"><span role="columnheader" class="pxmk">Market</span><span role="columnheader" class="pxln">Line</span><span role="columnheader" class="pxp">Model</span><span role="columnheader" class="pxmo">Min odds</span><span role="columnheader" class="pxod">Your odds</span><span role="columnheader" class="pxval">Value</span></div>
         ${items.map(x => { const o = pxOddsFor(x), id = `${x.c.id}|${x.side}`, mo = minOdds(x.rep.p, PXP.target);
-          return `<div class="pxtr${x.pxOut ? ' pxout' : ''}" role="row" data-pxrow data-rid="${esc(id)}"><span role="cell" class="pxmk">${esc(x.c.def.label)}<small class="pxconf c-${x.rep.conf.rank}">${esc(x.rep.conf.label)}</small>${x.pxOut ? '<small class="pxoutt">Below your filters</small>' : ''}</span>
+          return `<div class="pxtr${x.pxOut ? ' pxout' : ''}" role="row" data-pxrow data-rid="${esc(id)}"><span role="cell" class="pxmk"><button type="button" class="pxexpb" data-pxexp aria-expanded="${PXOPEN.has(id)}" aria-label="Show recent games for ${esc(x.c.def.label)}">${PXOPEN.has(id) ? '▾' : '▸'}</button>${esc(x.c.def.label)}<small class="pxconf c-${x.rep.conf.rank}">${esc(x.rep.conf.label)}</small>${x.pxOut ? '<small class="pxoutt">Below your filters</small>' : ''}</span>
             <span role="cell" class="pxln">${x.c.def.binary ? 'Yes' : `<button type="button" class="hstep" data-pxstep="-1" aria-label="Lower the ${esc(x.c.def.label)} line">−</button><b>${lineWord(x.c, x.rep.L)}</b><button type="button" class="hstep" data-pxstep="1" aria-label="Raise the ${esc(x.c.def.label)} line">+</button>`}</span>
             <span role="cell" class="pxp" data-pxp="${x.rep.p}">${(x.rep.p * 100).toFixed(1)}%</span><span role="cell" class="pxmo">${mo.toFixed(2)}</span>
-            <span role="cell" class="pxod"><input class="in pxodds" data-pxodds type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="2.1 or 11/10" value="${esc(o.txt)}" aria-label="Your bookmaker odds for ${esc(x.c.def.label)} ${lineWord(x.c, x.rep.L)}"></span>
-            <span role="cell" class="pxval" aria-live="polite">${pxVerdictHtml(x).replace(/<span class="xs muted pxmin">.*$/, '')}</span></div>`; }).join('')}</div>`;
+            <span role="cell" class="pxod"><input class="in pxodds" data-pxodds type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="odds" value="${esc(o.txt)}" aria-label="Your bookmaker odds for ${esc(x.c.def.label)} ${lineWord(x.c, x.rep.L)}"></span>
+            <span role="cell" class="pxval" aria-live="polite">${pxVerdictHtml(x).replace(/<span class="xs muted pxmin">.*$/, '')}</span></div>${PXOPEN.has(id) ? pxExpHtml(x) : ''}`; }).join('')}</div>`;
     out.innerHTML = head + body; if (PXP.mode === 'detailed') { syncButtons(); scrollBars(out); }
   }
   const recTabHref = p => (sport === 'football' ? `#/${p}` : `#/${sport}/${p}`);
@@ -10695,12 +10710,14 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const m = t.closest('[data-pxmode]'); if (m) { PXP.mode = m.dataset.pxmode; savePxPrefs(PXP); renderPX(true); return; }
     const ev = t.closest('[data-pxev]'); if (ev) { PXP.target = Number(ev.dataset.pxev); savePxPrefs(PXP); renderPX(true); return; }
     if (t.closest('[data-pxclear]')) { for (const x of pxItems()) { const id = `${x.c.id}|${x.side}`; s.odds.delete(id); s.oddsL.delete(id); } renderPX(); return; }
+    const xb = t.closest('[data-pxexp]'); if (xb) { const row = xb.closest('[data-pxrow]'), id = row.dataset.rid; if (PXOPEN.has(id)) PXOPEN.delete(id); else PXOPEN.add(id); renderPX(true); const r2 = out.querySelector(`[data-pxrow][data-rid="${CSS.escape(id)}"]`); if (r2) { const ex = r2.nextElementSibling; if (ex && ex.classList.contains('pxexp')) scrollBars(ex); } return; }
     const st = t.closest('[data-pxstep]'); if (st) { const row = st.closest('[data-pxrow]'), x = current.find(q => `${q.c.id}|${q.side}` === row.dataset.rid); if (!x) return;
       const i = x.c.lines.indexOf(x.rep.L), j = i + Number(st.dataset.pxstep); if (i < 0 || j < 0 || j >= x.c.lines.length) return; const r = evalAt(x.c, x.c.lines[j], 'over'); if (!r) return;
       s.kept.set(x.c.id, { L: r.L, side: 'over' }); renderPX(true); return; } }, true);
   pg.addEventListener('change', e => { if (!PX) return; const t = e.target;
     if (t.matches('[data-pxsort]')) { PXP.sort = t.value; savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxonly]')) { PXP.onlyEV = t.checked; savePxPrefs(PXP); renderPX(); }
+    else if (t.matches('[data-pxform]')) { const k = t.dataset.pxform, v = t.value.trim(); PXP[k] = v === '' || !(Number(v) >= 0) ? '' : Number(v); savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxmino]')) { /* Update 126: decimals or fractions (2.2, 6/5, evens) */ const od = t.value.trim() ? parseIn(t.value) : null, d = od && od.dec ? (od.exact ?? od.dec) : null; PXP.minOdds = d > 1 ? d : ''; PXP.minOddsTxt = d > 1 ? t.value.trim() : ''; savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxminp]')) { PXP.minP = t.value === '' ? '' : Math.max(0, Math.min(99, Number(t.value) || 0)); savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxevc]')) { const v = Number(t.value); if (t.value !== '' && v >= 0 && v <= 100) { PXP.target = v / 100; savePxPrefs(PXP); renderPX(); } } });
@@ -10708,7 +10725,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const id = `${x.c.id}|${x.side}`; s.odds.set(id, t.value); s.oddsL.set(id, x.rep.L); row.querySelector('.pxval').innerHTML = pxVerdictHtml(x).replace(/<span class="xs muted pxmin">.*$/, ''); });
   /** Long bar charts (All, Season...) scroll sideways: start at the newest games, or keep the tapped bar in view. */
   const scrollBars = root => root.querySelectorAll('.rbwrap.wide').forEach(el => { const b = el.querySelector('.rbar.sel'); el.scrollLeft = b ? Math.max(0, b.offsetLeft - el.clientWidth / 2) : el.scrollWidth; });
-  const repaint = (el, x) => { const t = document.createElement('div'); t.innerHTML = cardHtml(x); const n = t.firstElementChild; el.replaceWith(n); syncButtons(); scrollBars(n); };
+  const repaint = (el, x) => { const t = document.createElement('div'); t.innerHTML = el.classList.contains('pxexp') ? pxExpHtml(x) : cardHtml(x); const n = t.firstElementChild; el.replaceWith(n); syncButtons(); scrollBars(n); };
   // ---------------- events ----------------
   onUnitChange(pg, () => render(true));
   { const onFmt = () => { if (!pg.isConnected) { document.removeEventListener('oddsfmt', onFmt); return; } render(true); }; document.addEventListener('oddsfmt', onFmt); } // Update 73: "Odds shown as" redraws every price here (typed odds are read in any format) // Update 71: stakes in your currency at your unit size
