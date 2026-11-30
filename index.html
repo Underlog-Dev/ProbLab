@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="d7d904730b8b">
+<meta name="proplab-build" content="ebabbef370bd">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1042,6 +1042,21 @@ details.bldat>summary.bldh::after{content:'▸';position:absolute;right:4px;top:
 .pxform{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;width:100%}
 .pxform label{display:flex;align-items:center;gap:4px}
 .pxform .pxminp{width:48px}
+/* Update 128: stake pop-up */
+.stkask{position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0}
+.stkbox{width:100%;max-width:480px;background:#16202e;color:#eef2f7;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.stkt{font-size:17px}
+.stks{margin:0;font-size:13px;opacity:.75}
+.stkseg{display:flex;gap:8px}
+.stkseg button{flex:1;padding:11px 6px;border:1px solid #5b6b80;border-radius:10px;background:transparent;color:inherit;font-size:15px;font-weight:700}
+.stkseg button[aria-pressed="true"]{background:#2f6fde;border-color:#2f6fde;color:#fff}
+.stkl{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.stkl input{font-size:20px;padding:10px;border-radius:10px;border:1px solid #5b6b80;background:#0e1520;color:inherit}
+.stkerr{margin:0;min-height:1em;color:#ff7b7b;font-size:13px}
+.stkbtns{display:flex;gap:8px}.stkbtns .btn{flex:1;padding:12px}
+html.stkopen{overflow:hidden}
+button.pxv{border:0;cursor:pointer}
+.pxdone{background:#1b7f3b;color:#fff}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -7826,6 +7841,44 @@ function wireCarry(root) {
 
 return { carryPrice, hasCarry, setCarried, carryHtml, wireCarry };
 })();
+__m['stakeask'] = (() => {
+// Update 128 (owner, 30 Nov 2026): every "Real bet" / "Model only" button asks for the stake you actually placed before it saves.
+// askStake({ title, sub, book, suggest }) -> Promise<{ gbp, book } | null>
+//   book: 'real' | 'model' fixes the book; null shows a Real bet / Model only choice. suggest: the suggested stake in £ (pre-filled).
+const { esc } = __m['util'];
+
+let open = null;
+function askStake({ title = 'Add this play', sub = '', book = null, suggest = 0 } = {}) {
+  if (open) open.close(null);
+  return new Promise(resolve => {
+    let pick = book || 'real';
+    const el = document.createElement('div');
+    el.className = 'stkask'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title);
+    const draw = () => {
+      el.innerHTML = `<form class="stkbox"><b class="stkt">${esc(title)}</b>${sub ? `<p class="stks">${esc(sub)}</p>` : ''}
+        ${book ? '' : `<div class="stkseg" role="group" aria-label="Where to add it"><button type="button" data-stkbook="real" aria-pressed="${pick === 'real'}">Real bet</button><button type="button" data-stkbook="model" aria-pressed="${pick === 'model'}">Model only</button></div>`}
+        <label class="stkl">${pick === 'model' ? 'Stake to track (£)' : 'Stake you placed (£)'}<input id="stkin" type="text" inputmode="decimal" autocomplete="off" value="${suggest > 0 ? (Math.round(suggest * 100) / 100).toFixed(2) : ''}" placeholder="e.g. 10"></label>
+        ${suggest > 0 ? `<p class="stks">PropLab's suggested stake: £${(Math.round(suggest * 100) / 100).toFixed(2)}</p>` : ''}
+        <p class="stkerr" aria-live="polite"></p>
+        <div class="stkbtns"><button type="button" class="btn" data-stkno>Cancel</button><button type="submit" class="btn primary">Add to ${pick === 'model' ? 'Model tracker' : 'Real bets'}</button></div></form>`;
+    };
+    const close = v => { el.remove(); document.documentElement.classList.remove('stkopen'); open = null; resolve(v); };
+    open = { close };
+    draw(); document.body.appendChild(el); document.documentElement.classList.add('stkopen');
+    el.addEventListener('click', e => {
+      if (e.target === el || e.target.closest('[data-stkno]')) { close(null); return; }
+      const b = e.target.closest('[data-stkbook]'); if (b) { const v = el.querySelector('#stkin').value; pick = b.dataset.stkbook; draw(); el.querySelector('#stkin').value = v; }
+    });
+    el.addEventListener('submit', e => {
+      e.preventDefault(); const raw = el.querySelector('#stkin').value.replace(/[£,\s]/g, ''), v = Number(raw);
+      if (!(v > 0) || v > 100000) { el.querySelector('.stkerr').textContent = 'Type the stake in £, e.g. 10'; return; }
+      el.querySelector('#stkin').blur(); close({ gbp: Math.round(v * 100) / 100, book: pick });
+    });
+  });
+}
+
+return { askStake };
+})();
 __m['rectabs'] = (() => {
 // The Singles / Acca Builder / Hit Rates tabs of Hiwi's Section (Update 85).
 const { unitChip } = __m['units'];
@@ -7963,6 +8016,7 @@ return { PREFILL, DRAFT, selFromCandidate, BETLOG, logSingleNow, logBetNow, open
 __m['v-saved'] = (() => {
 // Update 106 (owner, 16 Nov): "Save for later" on every play (Singles, Hit Rates, Builders) and a Saved tab to come back to:
 // type the odds then, see EV and the stake, and add it to Real bets or the Model tracker. The model's figures are the ones from when you saved it.
+const { askStake } = __m['stakeask'];
 const { recTabs } = __m['rectabs'];
 const { fmtOdds, parseIn, oddsFmt, PLACEHOLDER } = __m['oddsfmt'];
 const { stakePlan, accaPlan, RISK, blendP } = __m['risk'];
@@ -8058,9 +8112,11 @@ async function viewSaved(root, sport) {
     if (t.closest('[data-svdel]')) { moveOut([id]); draw(); return; }
     const b = t.closest('[data-svadd]'); if (!b) return; const od = parseIn(ODDS.get(id) || ''); if (!od || !od.dec) return; const D = od.exact ?? od.dec, model = b.dataset.svadd === 'model';
     let u = plan(x, D).u; if (!(u > 0) && model && x.kind === 'bb') { const P = accaPlan(x.p, D, { validated: x.validated, thin: x.thin }); u = P && P.ok ? P.units : 0; }
-    const saved = !(u > 0) ? null : x.kind === 'single' ? logSingleNow(x.sel, D, ODDS.get(id), u * RISK.unitGBP, model ? { book: 'model' } : {}) : logBuilderNow(x.legs.map(l => ({ sel: l.sel, fair: l.fair })), D, ODDS.get(id), u * RISK.unitGBP, model ? 'model' : 'real');
-    b.textContent = saved ? (model ? `✓ Model tracker: ${fmtU(u)}u` : `✓ Real bet: ${CUR()}${saved.stake.toFixed(2)}`) : u > 0 ? 'Could not save' : 'No stake at this price'; b.disabled = !!saved;
-    if (saved) { cd.querySelectorAll('[data-svadd]').forEach(o => { if (o !== b) o.disabled = true; }); store(load().filter(y => y.id !== id)); } });
+    /* Update 128: ask for the stake actually placed (the suggested stake is filled in) */
+    askStake({ title: x.kind === 'single' ? `${x.sel.name}: ${x.sel.market || ''} ${x.sel.side === 'under' ? 'under' : 'over'} ${x.sel.line ?? ''}` : `${x.legs.length}-leg builder`, sub: `At ${fmtOdds(D)}`, book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+      const saved = x.kind === 'single' ? logSingleNow(x.sel, D, ODDS.get(id), a.gbp, model ? { book: 'model' } : {}) : logBuilderNow(x.legs.map(l => ({ sel: l.sel, fair: l.fair })), D, ODDS.get(id), a.gbp, model ? 'model' : 'real');
+      b.textContent = saved ? `✓ ${model ? 'Model tracker' : 'Real bet'}: ${CUR()}${saved.stake.toFixed(2)}` : 'Could not save'; b.disabled = !!saved;
+      if (saved) { cd.querySelectorAll('[data-svadd]').forEach(o => { if (o !== b) o.disabled = true; }); store(load().filter(y => y.id !== id)); } }); });
 }
 
 return { savedCount, isSaved, saveSingle, saveBuilder, saveLabel, viewSaved };
@@ -9925,6 +9981,7 @@ __m['myplays'] = (() => {
 //    model's chance of each range taken from the probabilities of the lines themselves (one distribution, so it is consistent).
 //  * Tracker: mark each play Won / Lost / Void; profit is counted in units and in £ at £10 a unit. These are YOUR bets: they are kept
 //    apart from the model's own test results (Model Performance), which never include anything you typed.
+const { askStake } = __m['stakeask'];
 const { backupHtml, wireBackup } = __m['backup'];
 const { esc, koUK } = __m['util'];
 const { fmtOdds } = __m['oddsfmt'];
@@ -10072,9 +10129,11 @@ if (typeof document !== 'undefined') document.addEventListener('click', ev => {
   const us = I.sport === 'nba' || I.sport === 'nfl', pid = us && I.subj && /^\d+$/.test(String(I.subj)) ? String(I.subj) : '';
   const sel = us && pid && I.gameId ? { sport: I.sport, gameId: String(I.gameId), scope: 'player', pid, name: I.name, team: I.team || '', key: I.key, market: I.market, binary: !!I.binary, line: I.binary ? 0.5 : I.line, side: I.side, p: I.p, push: 0, fair: I.p ? 1 / I.p : null, model: "PropLab's model when you logged it", game: I.game, date: I.date || '' }
     : { sport: I.sport, gameId: String(I.gameId || ''), scope: 'other', pid: '', name: `${I.name} · ${I.market} ${sideTxt(I)}`, team: '', key: 'other', market: '(you settle it)', binary: false, line: null, side: '', p: I.p, push: 0, fair: I.p ? 1 / I.p : null, game: I.game || '', date: I.date || '' };
-  const saved = logSingleNow(sel, d0.dec, '', u0 * RISK.unitGBP);
-  if (m0) m0.textContent = saved ? `In My Plays: ${CUR()}${saved.stake.toFixed(2)} (${fmtU(u0)}u) at ${fmtOdds(d0.dec)}${sel.scope === 'other' ? '. Set its result yourself in My Plays (Edit).' : '. It settles automatically.'}` : 'Could not save on this phone (private browsing?).';
-  if (saved) b0.disabled = true;
+  /* Update 128: ask for the stake actually placed, and Real bet or Model only */
+  askStake({ title: `${I.name}: ${I.market}`, sub: `At ${fmtOdds(d0.dec)}`, book: null, suggest: u0 * RISK.unitGBP }).then(a => { if (!a) return;
+    const saved = logSingleNow(sel, d0.dec, '', a.gbp, a.book === 'model' ? { book: 'model' } : {});
+    if (m0) m0.textContent = saved ? `In My Plays (${a.book === 'model' ? 'Model tracker' : 'Real bets'}): ${CUR()}${saved.stake.toFixed(2)} at ${fmtOdds(d0.dec)}${sel.scope === 'other' ? '. Set its result yourself in My Plays (Edit).' : '. It settles automatically.'}` : 'Could not save on this phone (private browsing?).';
+    if (saved) b0.disabled = true; });
 });
 if (false) document.addEventListener('click', ev => {
   const b = ev.target.closest('[data-slipadd]'); if (!b) return; const box = b.closest('[data-risk]'); if (!box) return;
@@ -10215,6 +10274,7 @@ const STARTER_MIN = 28, isStarter = c => { const m = c.card ? recentMinutes(c.ca
 /* Update 91: a model figure so high that every allowed price is more than MARKET_GAP below it: no price can be backed */
 const noPrice = (p, minOdds) => `<div class="sverdict pass" data-sverdict="pass" data-snoprice>✕ Pass at any price: the model says ${Math.round(p * 100)}%, but odds of ${fmtOdds(minOdds)} or longer mean ${Math.round(100 / minOdds)}% or less. Bookmakers are rarely that far out, so the model is probably too high here.</div>`;
 const { BEAR_ART } = __m['icons'];
+const { askStake } = __m['stakeask'];
 const { explorerLine, minOdds, evPct, verdict, lineWord, EV_STEPS, pxPrefs, savePxPrefs, sortPx } = __m['pxcalc'];
 
 const RANK_TXT = ['Every eligible player (or team) and market in your games is priced by the model at a range of lines.',
@@ -10634,7 +10694,9 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     if (o.bad) return `<span class="pxv pxbad" data-pxv="bad">Check the price</span>`;
     const v = o.dec ? verdict(x.rep.p, o.dec, PXP.target) : null;
     if (!v) return `<span class="pxv pxnone" data-pxv="none">—</span><span class="xs muted pxmin"> min odds ${mo.toFixed(2)} for ${pctT(PXP.target)} EV</span>`;
-    return `<span class="pxv ${v.yes ? 'pxyes' : 'pxno'}" data-pxv="${v.yes ? 'yes' : 'no'}" data-pxevv="${v.ev.toFixed(2)}">${v.yes ? 'YES' : 'NO'} (${v.ev >= 0 ? '+' : '−'}${Math.abs(v.ev).toFixed(1)}%)</span>`; }
+    const lbl = `${v.yes ? 'YES' : 'NO'} (${v.ev >= 0 ? '+' : '−'}${Math.abs(v.ev).toFixed(1)}%)`;
+    /* Update 128: a green YES is a button: tap it to add the play (Real bet or Model only) with the stake you placed */
+    return v.yes ? `<button type="button" class="pxv pxyes" data-pxv="yes" data-pxadd data-pxevv="${v.ev.toFixed(2)}" aria-label="${lbl}: tap to add this play">${lbl} <span aria-hidden="true">＋</span></button>` : `<span class="pxv pxno" data-pxv="no" data-pxevv="${v.ev.toFixed(2)}">${lbl}</span>`; }
   const pxItems = () => { const seen = new Set(), outL = [];
     for (const list of s.cands.values()) for (const c of list) {
       if (c.kind !== 'player' || String(c.pid) !== String(PX.pid) || String(c.fid) !== String(PX.fid) || seen.has(c.def.key)) continue; seen.add(c.def.key);
@@ -10710,6 +10772,12 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const m = t.closest('[data-pxmode]'); if (m) { PXP.mode = m.dataset.pxmode; savePxPrefs(PXP); renderPX(true); return; }
     const ev = t.closest('[data-pxev]'); if (ev) { PXP.target = Number(ev.dataset.pxev); savePxPrefs(PXP); renderPX(true); return; }
     if (t.closest('[data-pxclear]')) { for (const x of pxItems()) { const id = `${x.c.id}|${x.side}`; s.odds.delete(id); s.oddsL.delete(id); } renderPX(); return; }
+    const pa = t.closest('[data-pxadd]'); if (pa) { e.stopPropagation(); const host = pa.closest('[data-rid]'), x = host && current.find(q => `${q.c.id}|${q.side}` === host.dataset.rid); if (!x) return; const o = pxOddsFor(x); if (!o.dec) return;
+      const P = stakePlan({ ...x.rep.e, win: sport === 'football' ? x.rep.p : blendP(x.rep.p, o.dec) }, o.dec, x.rep.conf), u = P ? P.final : 0;
+      askStake({ title: `${x.c.name}: ${x.c.def.label} ${lineWord(x.c, x.rep.L)}`, sub: `At ${fmtOdds(o.dec)} · EV ${pa.dataset.pxevv > 0 ? '+' : ''}${Number(pa.dataset.pxevv).toFixed(1)}%`, book: null, suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+        const saved = logSingleNow(selFromCandidate(x.c, 'over', x.rep), o.dec, o.txt, a.gbp, a.book === 'model' ? { book: 'model' } : {});
+        const cell = host.querySelector('.pxval') || pa.parentElement; if (cell) cell.innerHTML = saved ? `<span class="pxv pxdone" data-pxdone>✓ ${a.book === 'model' ? 'Model' : 'Real'} ${CUR()}${saved.stake.toFixed(2)}</span>` : '<span class="pxv pxbad">Could not save</span>';
+        if (saved && hooks.betlogRefresh) hooks.betlogRefresh(); }); return; }
     const xb = t.closest('[data-pxexp]'); if (xb) { const row = xb.closest('[data-pxrow]'), id = row.dataset.rid; if (PXOPEN.has(id)) PXOPEN.delete(id); else PXOPEN.add(id); renderPX(true); const r2 = out.querySelector(`[data-pxrow][data-rid="${CSS.escape(id)}"]`); if (r2) { const ex = r2.nextElementSibling; if (ex && ex.classList.contains('pxexp')) scrollBars(ex); } return; }
     const st = t.closest('[data-pxstep]'); if (st) { const row = st.closest('[data-pxrow]'), x = current.find(q => `${q.c.id}|${q.side}` === row.dataset.rid); if (!x) return;
       const i = x.c.lines.indexOf(x.rep.L), j = i + Number(st.dataset.pxstep); if (i < 0 || j < 0 || j >= x.c.lines.length) return; const r = evalAt(x.c, x.c.lines[j], 'over'); if (!r) return;
@@ -10800,9 +10868,11 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       const info = { sport, name: x.c.name, market: x.c.def.label, key: x.c.def.key, line: r.L, side: x.side, binary: !!x.c.def.binary, gameId: String(x.c.fid), game: sport === 'football' ? `${g.home} v ${g.away}` : `${g.away} at ${g.home}`, date: sport === 'football' ? g.date : (nightOf(g) || ''), subj: x.c.pid || x.c.name, p: r.p };
       const u = P ? P.final : 0, sv = s.f.strict ? strictVerdict(r.p, D, mktOf(`${x.c.id}|${x.side}`)) : null, extra = sv && sv.ok ? { strict: true, edge: Math.round((r.p - 1 / D) * 1e4) / 1e4 } : {}; // Update 78: counted in the strict record when the rules said Back it
       const b = t.closest('[data-radd]'), model = b.dataset.radd === 'model'; // Update 88: Real bet (both books) or Model only (Model tracker)
-      const saved = u > 0 ? logSingleNow(selFromCandidate(x.c, x.side, r), D, txt, u * RISK.unitGBP, model ? { ...extra, book: 'model' } : extra) : null; void info;
-      b.textContent = saved ? (model ? `✓ Model tracker: ${fmtU(u)}u at ${fmtOdds(D)}` : `✓ Real bet: ${CUR()}${saved.stake.toFixed(2)} (${fmtU(u)}u) at ${fmtOdds(D)}`) : u > 0 ? 'Could not save' : 'No stake at this price'; b.disabled = !!saved;
-      if (saved) b.closest('.rcard').querySelectorAll('[data-radd]').forEach(o => { if (o !== b) o.disabled = true; }); if (saved && hooks.betlogRefresh) hooks.betlogRefresh(); return; }
+      void info; /* Update 128 (owner, 30 Nov): ask for the stake actually placed (the suggested stake is filled in) */
+      askStake({ title: `${x.c.name}: ${x.c.def.label} ${x.side === 'under' ? 'under' : 'over'} ${r.L}`, sub: `At ${fmtOdds(D)}`, book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+        const saved = logSingleNow(selFromCandidate(x.c, x.side, r), D, txt, a.gbp, model ? { ...extra, book: 'model' } : extra);
+        b.textContent = saved ? `✓ ${model ? 'Model tracker' : 'Real bet'}: ${CUR()}${saved.stake.toFixed(2)} at ${fmtOdds(D)}` : 'Could not save'; b.disabled = !!saved;
+        if (saved) { const cd = b.closest('.rcard'); if (cd) cd.querySelectorAll('[data-radd]').forEach(o => { if (o !== b) o.disabled = true; }); } if (saved && hooks.betlogRefresh) hooks.betlogRefresh(); }); return; }
     if (t.closest('[data-ralt]')) { const box = card.querySelector('.ralt'), bt = t.closest('[data-ralt]'); box.hidden = !box.hidden; bt.setAttribute('aria-expanded', String(!box.hidden)); bt.querySelector('b').textContent = box.hidden ? '▸' : '▾'; if (!box.hidden) { const L = linesOf(x.c, x.side), o = opts();
       box.innerHTML = `<table class="ralttb raltcomp"><tr><th>Line</th><th>Model</th><th>Fair</th><th>L10</th><th></th></tr>${L.map(r => `<tr class="${passes(r, o) ? '' : 'muted'}${r.L === x.rep.L ? ' on' : ''}"><td>${x.side === 'under' ? 'Under' : 'Over'} ${r.L}</td><td>${(r.p * 100).toFixed(0)}%</td><td>${esc(fmtOdds(r.fair))}</td><td>${r.hr.l10.hit}/${r.hr.l10.n}</td><td><button type="button" class="chip" data-rpick="${r.L}">Use</button></td></tr>`).join('')}</table><p class="xs muted" style="margin:4px 0 0">Greyed lines do not pass your filters.</p>`; } return; }
     const pk = t.closest('[data-rpick]'); if (pk) { const r = evalAt(x.c, Number(pk.dataset.rpick), x.side); if (!r) return; x.rep = r; s.kept.set(x.c.id, { L: r.L, side: x.side }); x.keptOut = !passes(r, opts()); repaint(card, x); return; }
@@ -10827,6 +10897,7 @@ __m['v-hitrates'] = (() => {
 // streak can be weighed against the longer record. Lines: the bookmaker's main line (the half-point nearest his season average, the line
 // books set so it is priced near evens) or the highest line he is still hitting; football uses the book ladders (recplays FB_BOOK_LINES).
 // Filters are kept on this phone (localStorage).
+const { askStake } = __m['stakeask'];
 const { buildCandidates, evalAt, ladderName, BOOK_MIN_LINE_NBA } = __m['recplays'];
 const { fixtures } = __m['v-acca'];
 const { usAdapter } = __m['v-hiwi'];
@@ -11001,8 +11072,10 @@ async function viewHitRates(root, sport) {
     if (X && !e.target.closest('button, a, input, select, [data-hrdetbox]')) { const k = keyOf(X.c, X.fm); OPEN.has(k) ? OPEN.delete(k) : OPEN.set(k, { w: 'l10', L: X.fm.L, sel: null }); return redraw(); }
     const ad = e.target.closest('[data-hradd]'); if (ad && X) { const txt = ODDS.get(`${X.c.id}|${lineOf(X.c, X.fm)}`) || '', od = parseIn(txt), rL = repAt(X.c, X.fm, X.r); if (!od || !od.dec || !rL) return;
       const D = od.exact ?? od.dec, pb = sport === 'football' ? rL.p : blendP(rL.p, D), P = stakePlan({ ...rL.e, win: pb }, D, rL.conf), u = P ? P.final : 0, model = ad.dataset.hradd === 'model';
-      const saved = u > 0 ? logSingleNow(selFromCandidate(X.c, 'over', rL), D, txt, u * RISK.unitGBP, model ? { book: 'model' } : {}) : null;
-      ad.textContent = saved ? (model ? `✓ Model tracker: ${fmtU(u)}u` : `✓ Real bet: ${CUR()}${saved.stake.toFixed(2)}`) : 'Could not save'; if (saved) ad.parentElement.querySelectorAll('[data-hradd]').forEach(o => { o.disabled = true; }); return; }
+      /* Update 128: ask for the stake actually placed */
+      askStake({ title: `${X.c.name}: ${X.c.def.label} over ${rL.L}`, sub: `At ${fmtOdds(D)}`, book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+        const saved = logSingleNow(selFromCandidate(X.c, 'over', rL), D, txt, a.gbp, model ? { book: 'model' } : {});
+        ad.textContent = saved ? `✓ ${model ? 'Model tracker' : 'Real bet'}: ${CUR()}${saved.stake.toFixed(2)}` : 'Could not save'; if (saved) ad.parentElement.querySelectorAll('[data-hradd]').forEach(o => { o.disabled = true; }); }); return; }
     const s = e.target.closest('[data-hrslip]'); if (s) { const a = s.closest('[data-hrc]'), x = (out._rows || []).find(z => z.c.id === a.dataset.hrc && String(z.fm.L) === a.dataset.hrl); if (x) { const st = OPEN.get(keyOf(x.c, x.fm)), rr = st && st.L !== x.fm.L ? evalAt(x.c, st.L, 'over') : x.r; const n = rr ? slipAddMany([{ c: x.c, side: 'over', r: rr }]) : 0; s.textContent = n ? '✓ Added to the Acca slip' : '✓ Already in the Acca slip'; } } });
   pg.addEventListener('toggle', e => { if (e.target.matches && e.target.matches('[data-hrmore]')) MORE = e.target.open; }, true);
   pg.addEventListener('change', e => { const t = e.target; if (t.matches('[data-hrmkc]')) { const off = new Set(f.mkOff); t.checked ? off.delete(t.value) : off.add(t.value); f.mkOff = [...off]; save(); draw(); const d = pg.querySelector('[data-hrmk] summary .muted'); if (d) d.textContent = `(${mks.filter(m => !f.mkOff.includes(m[0])).length} of ${mks.length} on)`; }
