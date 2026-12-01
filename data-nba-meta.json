@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-11-30T04:33:41Z",
+ "updated": "2026-12-01T01:52:24Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -395,11 +395,11 @@
   "final": 8072,
   "players": 1196,
   "player_games": 212295,
-  "quarter_points_ok": 172398,
+  "quarter_points_ok": 172606,
   "quarter_points_dropped": 252,
-  "q1_rebounds_ok": 171284,
-  "q1_rebounds_dropped": 1366,
-  "q1_assists_ok": 172124,
+  "q1_rebounds_ok": 171490,
+  "q1_rebounds_dropped": 1368,
+  "q1_assists_ok": 172332,
   "q1_assists_dropped": 526
  },
  "problems": [],
