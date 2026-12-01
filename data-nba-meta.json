@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-01T01:52:24Z",
+ "updated": "2026-12-01T04:58:38Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -213,19 +213,19 @@
    "group": "BKN",
    "file": "data-nba-logs-BKN.json",
    "players": 18,
-   "rows": 3366
+   "rows": 3381
   },
   {
    "group": "BOS",
    "file": "data-nba-logs-BOS.json",
    "players": 17,
-   "rows": 4776
+   "rows": 4790
   },
   {
    "group": "CHA",
    "file": "data-nba-logs-CHA.json",
    "players": 18,
-   "rows": 3849
+   "rows": 3862
   },
   {
    "group": "CHI",
@@ -243,19 +243,19 @@
    "group": "DAL",
    "file": "data-nba-logs-DAL.json",
    "players": 18,
-   "rows": 3955
+   "rows": 3968
   },
   {
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 17,
-   "rows": 4700
+   "rows": 4712
   },
   {
    "group": "DET",
    "file": "data-nba-logs-DET.json",
    "players": 18,
-   "rows": 4876
+   "rows": 4888
   },
   {
    "group": "FA",
@@ -273,7 +273,7 @@
    "group": "HOU",
    "file": "data-nba-logs-HOU.json",
    "players": 17,
-   "rows": 4764
+   "rows": 4779
   },
   {
    "group": "IND",
@@ -291,7 +291,7 @@
    "group": "LAL",
    "file": "data-nba-logs-LAL.json",
    "players": 19,
-   "rows": 4948
+   "rows": 4963
   },
   {
    "group": "MEM",
@@ -309,7 +309,7 @@
    "group": "MIL",
    "file": "data-nba-logs-MIL.json",
    "players": 19,
-   "rows": 4517
+   "rows": 4529
   },
   {
    "group": "MIN",
@@ -333,7 +333,7 @@
    "group": "OKC",
    "file": "data-nba-logs-OKC.json",
    "players": 20,
-   "rows": 3946
+   "rows": 3958
   },
   {
    "group": "ORL",
@@ -369,7 +369,7 @@
    "group": "SAS",
    "file": "data-nba-logs-SAS.json",
    "players": 17,
-   "rows": 4400
+   "rows": 4413
   },
   {
    "group": "TOR",
@@ -387,14 +387,14 @@
    "group": "WAS",
    "file": "data-nba-logs-WAS.json",
    "players": 18,
-   "rows": 3873
+   "rows": 3886
   }
  ],
  "counts": {
   "games": 9002,
-  "final": 8072,
+  "final": 8078,
   "players": 1196,
-  "player_games": 212295,
+  "player_games": 212454,
   "quarter_points_ok": 172606,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 171490,
