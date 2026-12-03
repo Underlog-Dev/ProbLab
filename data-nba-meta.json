@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-01T07:39:51Z",
+ "updated": "2026-12-03T07:01:16Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -207,181 +207,181 @@
    "group": "ATL",
    "file": "data-nba-logs-ATL.json",
    "players": 18,
-   "rows": 4836
+   "rows": 4860
   },
   {
    "group": "BKN",
    "file": "data-nba-logs-BKN.json",
    "players": 18,
-   "rows": 3381
+   "rows": 3394
   },
   {
    "group": "BOS",
    "file": "data-nba-logs-BOS.json",
    "players": 17,
-   "rows": 4790
+   "rows": 4804
   },
   {
    "group": "CHA",
    "file": "data-nba-logs-CHA.json",
    "players": 18,
-   "rows": 3862
+   "rows": 3875
   },
   {
    "group": "CHI",
    "file": "data-nba-logs-CHI.json",
    "players": 18,
-   "rows": 4712
+   "rows": 4724
   },
   {
    "group": "CLE",
    "file": "data-nba-logs-CLE.json",
    "players": 19,
-   "rows": 3742
+   "rows": 3753
   },
   {
    "group": "DAL",
    "file": "data-nba-logs-DAL.json",
    "players": 18,
-   "rows": 3968
+   "rows": 3980
   },
   {
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 17,
-   "rows": 4712
+   "rows": 4725
   },
   {
    "group": "DET",
    "file": "data-nba-logs-DET.json",
    "players": 18,
-   "rows": 4888
+   "rows": 4900
   },
   {
    "group": "FA",
    "file": "data-nba-logs-FA.json",
-   "players": 140,
-   "rows": 25491
+   "players": 139,
+   "rows": 25158
   },
   {
    "group": "GSW",
    "file": "data-nba-logs-GSW.json",
    "players": 18,
-   "rows": 4962
+   "rows": 4975
   },
   {
    "group": "HOU",
    "file": "data-nba-logs-HOU.json",
    "players": 17,
-   "rows": 4779
+   "rows": 4793
   },
   {
    "group": "IND",
    "file": "data-nba-logs-IND.json",
    "players": 17,
-   "rows": 5352
+   "rows": 5377
   },
   {
    "group": "LAC",
    "file": "data-nba-logs-LAC.json",
    "players": 19,
-   "rows": 4782
+   "rows": 4808
   },
   {
    "group": "LAL",
    "file": "data-nba-logs-LAL.json",
    "players": 19,
-   "rows": 4963
+   "rows": 4978
   },
   {
    "group": "MEM",
    "file": "data-nba-logs-MEM.json",
    "players": 19,
-   "rows": 2920
+   "rows": 2945
   },
   {
    "group": "MIA",
    "file": "data-nba-logs-MIA.json",
    "players": 17,
-   "rows": 4909
+   "rows": 4924
   },
   {
    "group": "MIL",
    "file": "data-nba-logs-MIL.json",
-   "players": 19,
-   "rows": 4529
+   "players": 18,
+   "rows": 4263
   },
   {
    "group": "MIN",
    "file": "data-nba-logs-MIN.json",
    "players": 17,
-   "rows": 4609
+   "rows": 4633
   },
   {
    "group": "NOP",
    "file": "data-nba-logs-NOP.json",
    "players": 18,
-   "rows": 4400
+   "rows": 4412
   },
   {
    "group": "NYK",
    "file": "data-nba-logs-NYK.json",
    "players": 17,
-   "rows": 5585
+   "rows": 5609
   },
   {
    "group": "OKC",
    "file": "data-nba-logs-OKC.json",
    "players": 20,
-   "rows": 3958
+   "rows": 3970
   },
   {
    "group": "ORL",
    "file": "data-nba-logs-ORL.json",
-   "players": 17,
-   "rows": 4582
+   "players": 18,
+   "rows": 4875
   },
   {
    "group": "PHI",
    "file": "data-nba-logs-PHI.json",
    "players": 17,
-   "rows": 4707
+   "rows": 4731
   },
   {
    "group": "PHX",
    "file": "data-nba-logs-PHX.json",
    "players": 19,
-   "rows": 4007
+   "rows": 4034
   },
   {
    "group": "POR",
    "file": "data-nba-logs-POR.json",
    "players": 17,
-   "rows": 3977
+   "rows": 3989
   },
   {
    "group": "SAC",
    "file": "data-nba-logs-SAC.json",
    "players": 19,
-   "rows": 4022
+   "rows": 4035
   },
   {
    "group": "SAS",
    "file": "data-nba-logs-SAS.json",
    "players": 17,
-   "rows": 4413
+   "rows": 4425
   },
   {
    "group": "TOR",
    "file": "data-nba-logs-TOR.json",
    "players": 17,
-   "rows": 3525
+   "rows": 3550
   },
   {
    "group": "UTA",
    "file": "data-nba-logs-UTA.json",
-   "players": 19,
-   "rows": 4792
+   "players": 20,
+   "rows": 5137
   },
   {
    "group": "WAS",
@@ -392,15 +392,15 @@
  ],
  "counts": {
   "games": 9002,
-  "final": 8079,
+  "final": 8098,
   "players": 1196,
-  "player_games": 212479,
-  "quarter_points_ok": 172606,
+  "player_games": 212960,
+  "quarter_points_ok": 172914,
   "quarter_points_dropped": 252,
-  "q1_rebounds_ok": 171490,
-  "q1_rebounds_dropped": 1368,
-  "q1_assists_ok": 172332,
-  "q1_assists_dropped": 526
+  "q1_rebounds_ok": 171795,
+  "q1_rebounds_dropped": 1371,
+  "q1_assists_ok": 172639,
+  "q1_assists_dropped": 527
  },
  "problems": [],
  "player_box_all_zero_dropped": [
