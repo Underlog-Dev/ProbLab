@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-04T11:32:14Z",
+ "updated": "2026-12-05T04:12:42Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -207,7 +207,7 @@
    "group": "ATL",
    "file": "data-nba-logs-ATL.json",
    "players": 18,
-   "rows": 4860
+   "rows": 4872
   },
   {
    "group": "BKN",
@@ -345,7 +345,7 @@
    "group": "PHI",
    "file": "data-nba-logs-PHI.json",
    "players": 17,
-   "rows": 4731
+   "rows": 4743
   },
   {
    "group": "PHX",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9002,
-  "final": 8101,
+  "final": 8102,
   "players": 1196,
-  "player_games": 213038,
+  "player_games": 213062,
   "quarter_points_ok": 172914,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 171795,
