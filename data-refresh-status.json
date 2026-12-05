@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "last_run": "2026-12-05T16:36:15+00:00",
+ "last_run": "2026-12-05T20:23:11+00:00",
  "result": "ok-with-gaps",
  "completeness": {
   "ran": true,
@@ -10,16 +10,28 @@
   "structure_warnings": [
    "COMPLETENESS: 417 club-seasons have fewer league matches than a full season: championship 2024 Swansea City 45/46; championship 2024 Burnley 45/46; intl 2024 Japan 12/394; intl 2024 Thailand 8/394; intl 2024 China 11/394; intl 2024 Hong Kong 13/394; intl 2024 Indonesia 14/394; intl 2024 Libya 7/394",
    "COMPLETENESS: intl 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Senegal 13/19, Sudan 1/19, Mali 5/19, Tunisia 8/19, Morocco 16/19, Tanzania 3/19",
+   "COMPLETENESS: laliga 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Athletic Club 13/16",
    "COMPLETENESS: leagueone 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Notts County 15/18",
    "TEAM NAMES: 2 fixture club names not seen in that league's results (new spelling, or a promoted club before its first match): superlig: Amed, superlig: Bb Erzurumspor"
   ]
  },
- "last_success": "2026-12-05T16:36:15+00:00",
+ "last_success": "2026-12-05T20:23:11+00:00",
  "changed_files": [
   "data-nba-injuries.json",
+  "data-nfl-forward-2026-w14.json",
   "data-nfl-model-forward.json",
+  "data-nfl-model.json",
+  "data-team-matches-bundesliga-2026.json",
+  "data-team-matches-championship-2026.json",
+  "data-team-matches-epl-2026.json",
+  "data-team-matches-eredivisie-2026.json",
   "data-team-matches-laliga-2026.json",
+  "data-team-matches-leagueone-2026.json",
+  "data-team-matches-leaguetwo-2026.json",
+  "data-team-matches-ligaportugal-2026.json",
+  "data-team-matches-ligue1-2026.json",
   "data-team-matches-seriea-2026.json",
+  "data-team-matches-superlig-2026.json",
   "data-manifest.json"
  ],
  "validation": {
@@ -37,627 +49,629 @@
   "openfootball tr.1 2026-27: not published yet (Süper Lig fixtures come from football-data fixtures.csv, about one week ahead)",
   "openfootball text Süper Lig: 306 matches written (252 of them provisional: one round date, no kick-off times); left out: 0 without a date, 0 in rounds marked TBC",
   "Süper Lig: 252 provisional fixtures (round date only, no kick-off times)",
-  "squad lists not read this run (last read 1.0 hours ago; read at most every 10 hours)",
+  "squad lists not read this run (last read 4.8 hours ago; read at most every 10 hours)",
   "International football (ESPN): {\"events\": 2690, \"downloaded\": 1, \"team_matches\": 2588, \"player_matches\": 2248, \"player_rows\": 71752, \"rows_with_shots\": 34092, \"fixtures\": 2, \"failed\": 0, \"failures\": []}",
   "NFL trades: 746 player trades since 2021 (latest 2026-04-17); 1 without a gsis id were left out",
   "NFL injury reports: {\"season\": 2026, \"latest_week\": 13, \"items\": 389, \"teams\": 32, \"teams_on_latest_week\": 28, \"kept_newer_published\": []}",
-  "NFL model: 1638 predictions in total for 2026 (week 13: 13 upcoming games scheduled in the window, 13 covered (complete), 1514 predictions; week 14: 1 upcoming games scheduled in the window, 1 covered (complete), 124 predictions); generated 2026-12-05T16:35:34+00:00",
+  "NFL model: 2682 predictions in total for 2026 (week 13: 13 upcoming games scheduled in the window, 13 covered (complete), 1514 predictions; week 14: 10 upcoming games scheduled in the window, 10 covered (complete), 1168 predictions); generated 2026-12-05T20:22:32+00:00",
   "NBA: {\"games\": 9002, \"final\": 8103, \"players\": 1196, \"player_games\": 213087, \"quarter_points_ok\": 173246, \"quarter_points_dropped\": 252, \"q1_rebounds_ok\": 172123, \"q1_rebounds_dropped\": 1375, \"q1_assists_ok\": 172971, \"q1_assists_dropped\": 527} files 31 problems 0",
-  "NBA injuries: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-05_11_30AM.pdf: 12/05/26 11:30 AM · 18 players (1 not matched to a PropLab id) · 14 teams not yet submitted",
+  "NBA injuries: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-05_03_15PM.pdf: 12/05/26 03:15 PM · 24 players (1 not matched to a PropLab id) · 13 teams not yet submitted",
   "NBA matchups: 30 teams, season 2027 (327 games so far, blended with last season), markets in the model: pts, reb, ast, stl, blk, tpm, pr, pa, ra, pra, sb"
  ],
  "warnings": [
   "Serie A: results to 2026-12-05 are score-only; match statistics only to 2026-11-30 (statistics source not updated yet)",
-  "Bundesliga: results to 2026-12-04 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
-  "Ligue 1: results to 2026-12-04 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
-  "Liga Portugal: results to 2026-12-04 are score-only; match statistics only to 2026-11-30 (statistics source not updated yet)",
-  "Eredivisie: results to 2026-12-04 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
+  "Bundesliga: results to 2026-12-05 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
+  "Ligue 1: results to 2026-12-05 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
+  "Liga Portugal: results to 2026-12-05 are score-only; match statistics only to 2026-11-30 (statistics source not updated yet)",
+  "Eredivisie: results to 2026-12-05 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
   "MLS: no upcoming fixtures in the data (no permitted source has published them yet)",
   "Championship: results to 2026-12-05 are score-only; match statistics only to 2026-11-29 (statistics source not updated yet)",
   "League One: no upcoming fixtures in the data (no permitted source has published them yet)",
   "League Two: no upcoming fixtures in the data (no permitted source has published them yet)",
   "Belgian Pro League: no upcoming fixtures in the data (no permitted source has published them yet)",
+  "Süper Lig: results to 2026-12-05 are score-only; match statistics only to 2026-11-30 (statistics source not updated yet)",
   "Eliteserien: fixtures only until 2026-12-06 (the only permitted source publishes about one week ahead)",
   "Squad lists (Premier League): 20 club(s) last stated by the source over 75 days ago or undated: AFC Bournemouth, Arsenal, Aston Villa, Brentford, Brighton, Chelsea",
   "Squad lists (MLS): 12 club(s) last stated by the source over 75 days ago or undated: Atlanta United, Chicago Fire, FC Dallas, Inter Miami, LA Galaxy, Nashville SC",
   "COMPLETENESS: 417 club-seasons have fewer league matches than a full season: championship 2024 Swansea City 45/46; championship 2024 Burnley 45/46; intl 2024 Japan 12/394; intl 2024 Thailand 8/394; intl 2024 China 11/394; intl 2024 Hong Kong 13/394; intl 2024 Indonesia 14/394; intl 2024 Libya 7/394",
   "COMPLETENESS: intl 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Senegal 13/19, Sudan 1/19, Mali 5/19, Tunisia 8/19, Morocco 16/19, Tanzania 3/19",
+  "COMPLETENESS: laliga 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Athletic Club 13/16",
   "COMPLETENESS: leagueone 2026: clubs 3+ matches behind the leaders (check for missing results or postponements): Notts County 15/18",
   "TEAM NAMES: 2 fixture club names not seen in that league's results (new spelling, or a promoted club before its first match): superlig: Amed, superlig: Bb Erzurumspor"
  ],
  "sources": {
   "football-data NOR.csv (Eliteserien, final scores)": {
    "ok": true,
-   "checked": "2026-12-05T16:33:54+00:00",
-   "last_success": "2026-12-05T16:33:54+00:00",
+   "checked": "2026-12-05T20:20:43+00:00",
+   "last_success": "2026-12-05T20:20:43+00:00",
    "detail": ""
   },
   "football-data new_league_fixtures.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:33:55+00:00",
-   "last_success": "2026-12-05T16:33:55+00:00",
+   "checked": "2026-12-05T20:20:44+00:00",
+   "last_success": "2026-12-05T20:20:44+00:00",
    "detail": ""
   },
   "football-data E0 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:33:56+00:00",
-   "last_success": "2026-12-05T16:33:56+00:00",
+   "checked": "2026-12-05T20:20:46+00:00",
+   "last_success": "2026-12-05T20:20:46+00:00",
    "detail": ""
   },
   "football-data SP1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:33:57+00:00",
-   "last_success": "2026-12-05T16:33:57+00:00",
+   "checked": "2026-12-05T20:20:47+00:00",
+   "last_success": "2026-12-05T20:20:47+00:00",
    "detail": ""
   },
   "football-data I1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:33:58+00:00",
-   "last_success": "2026-12-05T16:33:58+00:00",
+   "checked": "2026-12-05T20:20:48+00:00",
+   "last_success": "2026-12-05T20:20:48+00:00",
    "detail": ""
   },
   "football-data D1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:33:59+00:00",
-   "last_success": "2026-12-05T16:33:59+00:00",
+   "checked": "2026-12-05T20:20:50+00:00",
+   "last_success": "2026-12-05T20:20:50+00:00",
    "detail": ""
   },
   "football-data F1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:00+00:00",
-   "last_success": "2026-12-05T16:34:00+00:00",
+   "checked": "2026-12-05T20:20:51+00:00",
+   "last_success": "2026-12-05T20:20:51+00:00",
    "detail": ""
   },
   "football-data P1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:01+00:00",
-   "last_success": "2026-12-05T16:34:01+00:00",
+   "checked": "2026-12-05T20:20:52+00:00",
+   "last_success": "2026-12-05T20:20:52+00:00",
    "detail": ""
   },
   "football-data N1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:02+00:00",
-   "last_success": "2026-12-05T16:34:02+00:00",
+   "checked": "2026-12-05T20:20:54+00:00",
+   "last_success": "2026-12-05T20:20:54+00:00",
    "detail": ""
   },
   "football-data SC0 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:03+00:00",
-   "last_success": "2026-12-05T16:34:03+00:00",
+   "checked": "2026-12-05T20:20:55+00:00",
+   "last_success": "2026-12-05T20:20:55+00:00",
    "detail": ""
   },
   "football-data E1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:04+00:00",
-   "last_success": "2026-12-05T16:34:04+00:00",
+   "checked": "2026-12-05T20:20:56+00:00",
+   "last_success": "2026-12-05T20:20:56+00:00",
    "detail": ""
   },
   "football-data E2 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:05+00:00",
-   "last_success": "2026-12-05T16:34:05+00:00",
+   "checked": "2026-12-05T20:20:57+00:00",
+   "last_success": "2026-12-05T20:20:57+00:00",
    "detail": ""
   },
   "football-data E3 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:06+00:00",
-   "last_success": "2026-12-05T16:34:06+00:00",
+   "checked": "2026-12-05T20:20:59+00:00",
+   "last_success": "2026-12-05T20:20:59+00:00",
    "detail": ""
   },
   "football-data B1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:07+00:00",
-   "last_success": "2026-12-05T16:34:07+00:00",
+   "checked": "2026-12-05T20:21:00+00:00",
+   "last_success": "2026-12-05T20:21:00+00:00",
    "detail": ""
   },
   "football-data T1 2627": {
    "ok": true,
-   "checked": "2026-12-05T16:34:08+00:00",
-   "last_success": "2026-12-05T16:34:08+00:00",
+   "checked": "2026-12-05T20:21:01+00:00",
+   "last_success": "2026-12-05T20:21:01+00:00",
    "detail": ""
   },
   "football-data E0 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:09+00:00",
-   "last_success": "2026-12-05T16:34:09+00:00",
+   "checked": "2026-12-05T20:21:03+00:00",
+   "last_success": "2026-12-05T20:21:03+00:00",
    "detail": ""
   },
   "football-data SP1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:11+00:00",
-   "last_success": "2026-12-05T16:34:11+00:00",
+   "checked": "2026-12-05T20:21:04+00:00",
+   "last_success": "2026-12-05T20:21:04+00:00",
    "detail": ""
   },
   "football-data I1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:12+00:00",
-   "last_success": "2026-12-05T16:34:12+00:00",
+   "checked": "2026-12-05T20:21:06+00:00",
+   "last_success": "2026-12-05T20:21:06+00:00",
    "detail": ""
   },
   "football-data D1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:13+00:00",
-   "last_success": "2026-12-05T16:34:13+00:00",
+   "checked": "2026-12-05T20:21:07+00:00",
+   "last_success": "2026-12-05T20:21:07+00:00",
    "detail": ""
   },
   "football-data F1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:14+00:00",
-   "last_success": "2026-12-05T16:34:14+00:00",
+   "checked": "2026-12-05T20:21:08+00:00",
+   "last_success": "2026-12-05T20:21:08+00:00",
    "detail": ""
   },
   "football-data P1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:15+00:00",
-   "last_success": "2026-12-05T16:34:15+00:00",
+   "checked": "2026-12-05T20:21:10+00:00",
+   "last_success": "2026-12-05T20:21:10+00:00",
    "detail": ""
   },
   "football-data N1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:16+00:00",
-   "last_success": "2026-12-05T16:34:16+00:00",
+   "checked": "2026-12-05T20:21:11+00:00",
+   "last_success": "2026-12-05T20:21:11+00:00",
    "detail": ""
   },
   "football-data SC0 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:18+00:00",
-   "last_success": "2026-12-05T16:34:18+00:00",
+   "checked": "2026-12-05T20:21:13+00:00",
+   "last_success": "2026-12-05T20:21:13+00:00",
    "detail": ""
   },
   "football-data E1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:19+00:00",
-   "last_success": "2026-12-05T16:34:19+00:00",
+   "checked": "2026-12-05T20:21:14+00:00",
+   "last_success": "2026-12-05T20:21:14+00:00",
    "detail": ""
   },
   "football-data E2 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:20+00:00",
-   "last_success": "2026-12-05T16:34:20+00:00",
+   "checked": "2026-12-05T20:21:16+00:00",
+   "last_success": "2026-12-05T20:21:16+00:00",
    "detail": ""
   },
   "football-data E3 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:21+00:00",
-   "last_success": "2026-12-05T16:34:21+00:00",
+   "checked": "2026-12-05T20:21:18+00:00",
+   "last_success": "2026-12-05T20:21:18+00:00",
    "detail": ""
   },
   "football-data B1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:22+00:00",
-   "last_success": "2026-12-05T16:34:22+00:00",
+   "checked": "2026-12-05T20:21:19+00:00",
+   "last_success": "2026-12-05T20:21:19+00:00",
    "detail": ""
   },
   "football-data T1 2526": {
    "ok": true,
-   "checked": "2026-12-05T16:34:24+00:00",
-   "last_success": "2026-12-05T16:34:24+00:00",
+   "checked": "2026-12-05T20:21:20+00:00",
+   "last_success": "2026-12-05T20:21:20+00:00",
    "detail": ""
   },
   "football-data fixtures.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:25+00:00",
-   "last_success": "2026-12-05T16:34:25+00:00",
+   "checked": "2026-12-05T20:21:22+00:00",
+   "last_success": "2026-12-05T20:21:22+00:00",
    "detail": ""
   },
   "openfootball en.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:25+00:00",
-   "last_success": "2026-12-05T16:34:25+00:00",
+   "checked": "2026-12-05T20:21:22+00:00",
+   "last_success": "2026-12-05T20:21:22+00:00",
    "detail": ""
   },
   "openfootball es.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:25+00:00",
-   "last_success": "2026-12-05T16:34:25+00:00",
+   "checked": "2026-12-05T20:21:22+00:00",
+   "last_success": "2026-12-05T20:21:22+00:00",
    "detail": ""
   },
   "openfootball it.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:25+00:00",
-   "last_success": "2026-12-05T16:34:25+00:00",
+   "checked": "2026-12-05T20:21:22+00:00",
+   "last_success": "2026-12-05T20:21:22+00:00",
    "detail": ""
   },
   "openfootball de.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:25+00:00",
-   "last_success": "2026-12-05T16:34:25+00:00",
+   "checked": "2026-12-05T20:21:22+00:00",
+   "last_success": "2026-12-05T20:21:22+00:00",
    "detail": ""
   },
   "openfootball fr.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:26+00:00",
-   "last_success": "2026-12-05T16:34:26+00:00",
+   "checked": "2026-12-05T20:21:23+00:00",
+   "last_success": "2026-12-05T20:21:23+00:00",
    "detail": ""
   },
   "openfootball pt.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:26+00:00",
-   "last_success": "2026-12-05T16:34:26+00:00",
+   "checked": "2026-12-05T20:21:23+00:00",
+   "last_success": "2026-12-05T20:21:23+00:00",
    "detail": ""
   },
   "openfootball nl.1 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:26+00:00",
-   "last_success": "2026-12-05T16:34:26+00:00",
+   "checked": "2026-12-05T20:21:23+00:00",
+   "last_success": "2026-12-05T20:21:23+00:00",
    "detail": ""
   },
   "openfootball en.2 2026-27": {
    "ok": true,
-   "checked": "2026-12-05T16:34:26+00:00",
-   "last_success": "2026-12-05T16:34:26+00:00",
+   "checked": "2026-12-05T20:21:23+00:00",
+   "last_success": "2026-12-05T20:21:23+00:00",
    "detail": ""
   },
   "openfootball text europe/master/scotland/2026-27_sco1.txt": {
    "ok": true,
-   "checked": "2026-12-05T16:34:27+00:00",
-   "last_success": "2026-12-05T16:34:27+00:00",
+   "checked": "2026-12-05T20:21:24+00:00",
+   "last_success": "2026-12-05T20:21:24+00:00",
    "detail": ""
   },
   "openfootball text belgium/master/2026-27/be1.txt": {
    "ok": true,
-   "checked": "2026-12-05T16:34:27+00:00",
-   "last_success": "2026-12-05T16:34:27+00:00",
+   "checked": "2026-12-05T20:21:24+00:00",
+   "last_success": "2026-12-05T20:21:24+00:00",
    "detail": ""
   },
   "openfootball text europe/master/turkey/2026-27_tr1.txt": {
    "ok": true,
-   "checked": "2026-12-05T16:34:28+00:00",
-   "last_success": "2026-12-05T16:34:28+00:00",
+   "checked": "2026-12-05T20:21:24+00:00",
+   "last_success": "2026-12-05T20:21:24+00:00",
    "detail": ""
   },
   "Wikipedia season results tables": {
    "ok": true,
-   "checked": "2026-12-05T16:34:45+00:00",
-   "last_success": "2026-12-05T16:34:45+00:00",
+   "checked": "2026-12-05T20:21:43+00:00",
+   "last_success": "2026-12-05T20:21:43+00:00",
    "detail": ""
   },
   "Wikipedia UEFA Champions League season articles": {
    "ok": true,
-   "checked": "2026-12-05T16:34:45+00:00",
-   "last_success": "2026-12-05T16:34:45+00:00",
+   "checked": "2026-12-05T20:21:44+00:00",
+   "last_success": "2026-12-05T20:21:44+00:00",
    "detail": ""
   },
   "Wikipedia UEFA Europa League season articles": {
    "ok": true,
-   "checked": "2026-12-05T16:34:46+00:00",
-   "last_success": "2026-12-05T16:34:46+00:00",
+   "checked": "2026-12-05T20:21:45+00:00",
+   "last_success": "2026-12-05T20:21:45+00:00",
    "detail": ""
   },
   "Wikipedia UEFA Conference League season articles": {
    "ok": true,
-   "checked": "2026-12-05T16:34:47+00:00",
-   "last_success": "2026-12-05T16:34:47+00:00",
+   "checked": "2026-12-05T20:21:46+00:00",
+   "last_success": "2026-12-05T20:21:46+00:00",
    "detail": ""
   },
   "American Soccer Analysis MLS 2026": {
    "ok": true,
-   "checked": "2026-12-05T16:34:57+00:00",
-   "last_success": "2026-12-05T16:34:57+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse games.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2021.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2022.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2023.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2024.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2025.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse stats_player_week_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse play_by_play_2026.csv.gz": {
    "ok": true,
-   "checked": "2026-12-05T16:34:58+00:00",
-   "last_success": "2026-12-05T16:34:58+00:00",
+   "checked": "2026-12-05T20:21:59+00:00",
+   "last_success": "2026-12-05T20:21:59+00:00",
    "detail": ""
   },
   "nflverse roster_weekly_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:59+00:00",
-   "last_success": "2026-12-05T16:34:59+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse injuries_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:59+00:00",
-   "last_success": "2026-12-05T16:34:59+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse trades.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:34:59+00:00",
-   "last_success": "2026-12-05T16:34:59+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse players.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "nflverse snap_counts_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:00+00:00",
-   "last_success": "2026-12-05T16:35:00+00:00",
+   "checked": "2026-12-05T20:22:00+00:00",
+   "last_success": "2026-12-05T20:22:00+00:00",
    "detail": ""
   },
   "ESPN international football": {
    "ok": true,
-   "checked": "2026-12-05T16:35:07+00:00",
-   "last_success": "2026-12-05T16:35:07+00:00",
+   "checked": "2026-12-05T20:22:07+00:00",
+   "last_success": "2026-12-05T20:22:07+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2021.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2022.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2023.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2024.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2025.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:41+00:00",
+   "last_success": "2026-12-05T20:22:41+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2026.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:42+00:00",
+   "last_success": "2026-12-05T20:22:42+00:00",
    "detail": ""
   },
   "sportsdataverse nba_schedule_2027.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:43+00:00",
-   "last_success": "2026-12-05T16:35:43+00:00",
+   "checked": "2026-12-05T20:22:42+00:00",
+   "last_success": "2026-12-05T20:22:42+00:00",
    "detail": ""
   },
   "sportsdataverse team_box_2027.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:44+00:00",
-   "last_success": "2026-12-05T16:35:44+00:00",
+   "checked": "2026-12-05T20:22:42+00:00",
+   "last_success": "2026-12-05T20:22:42+00:00",
    "detail": ""
   },
   "sportsdataverse player_box_2027.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:44+00:00",
-   "last_success": "2026-12-05T16:35:44+00:00",
+   "checked": "2026-12-05T20:22:42+00:00",
+   "last_success": "2026-12-05T20:22:42+00:00",
    "detail": ""
   },
   "sportsdataverse rosters_2027.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:44+00:00",
-   "last_success": "2026-12-05T16:35:44+00:00",
+   "checked": "2026-12-05T20:22:42+00:00",
+   "last_success": "2026-12-05T20:22:42+00:00",
    "detail": ""
   },
   "sportsdataverse play_by_play_2027.csv": {
    "ok": true,
-   "checked": "2026-12-05T16:35:46+00:00",
-   "last_success": "2026-12-05T16:35:46+00:00",
+   "checked": "2026-12-05T20:22:45+00:00",
+   "last_success": "2026-12-05T20:22:45+00:00",
    "detail": ""
   },
   "ESPN NBA results top-up": {
    "ok": true,
-   "checked": "2026-12-05T16:35:47+00:00",
-   "last_success": "2026-12-05T16:35:47+00:00",
+   "checked": "2026-12-05T20:22:46+00:00",
+   "last_success": "2026-12-05T20:22:46+00:00",
    "detail": ""
   },
   "Official NBA Injury Report": {
    "ok": true,
-   "checked": "2026-12-05T16:35:56+00:00",
-   "last_success": "2026-12-05T16:35:56+00:00",
+   "checked": "2026-12-05T20:22:54+00:00",
+   "last_success": "2026-12-05T20:22:54+00:00",
    "detail": ""
   },
   "Wikipedia club squad lists (Premier League, MLS)": {
@@ -674,20 +688,20 @@
     "latest_result": "2026-12-05",
     "latest_team_stats": "2026-12-03",
     "latest_player_stats": null,
-    "upcoming_fixtures": 245,
-    "with_kickoff_time": 45,
+    "upcoming_fixtures": 243,
+    "with_kickoff_time": 43,
     "date_only": 200,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-30",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 5,
+     "football-data.co.uk fixtures": 3,
      "openfootball football.json": 240
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 96,
+     "hc": 96,
+     "hy": 96,
+     "hf": 96
     },
     "markets_without_data": [
      "player props"
@@ -698,20 +712,20 @@
     "latest_result": "2026-12-05",
     "latest_team_stats": "2026-12-02",
     "latest_player_stats": null,
-    "upcoming_fixtures": 237,
-    "with_kickoff_time": 7,
+    "upcoming_fixtures": 235,
+    "with_kickoff_time": 5,
     "date_only": 230,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-30",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 7,
+     "football-data.co.uk fixtures": 5,
      "openfootball football.json": 230
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 97,
+     "hc": 97,
+     "hy": 97,
+     "hf": 97
     },
     "markets_without_data": [
      "player props"
@@ -722,13 +736,13 @@
     "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-30",
     "latest_player_stats": null,
-    "upcoming_fixtures": 248,
-    "with_kickoff_time": 8,
+    "upcoming_fixtures": 246,
+    "with_kickoff_time": 6,
     "date_only": 240,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-30",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 8,
+     "football-data.co.uk fixtures": 6,
      "openfootball football.json": 240
     },
     "current_season_stat_coverage_pct": {
@@ -743,23 +757,23 @@
    },
    "bundesliga": {
     "name": "Bundesliga",
-    "latest_result": "2026-12-04",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-29",
     "latest_player_stats": null,
-    "upcoming_fixtures": 201,
-    "with_kickoff_time": 3,
+    "upcoming_fixtures": 200,
+    "with_kickoff_time": 2,
     "date_only": 198,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-22",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 3,
+     "football-data.co.uk fixtures": 2,
      "openfootball football.json": 198
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 93,
+     "hc": 93,
+     "hy": 93,
+     "hf": 93
     },
     "markets_without_data": [
      "player props"
@@ -767,23 +781,23 @@
    },
    "ligue1": {
     "name": "Ligue 1",
-    "latest_result": "2026-12-04",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-29",
     "latest_player_stats": null,
-    "upcoming_fixtures": 196,
-    "with_kickoff_time": 13,
+    "upcoming_fixtures": 192,
+    "with_kickoff_time": 9,
     "date_only": 183,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-29",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 7,
+     "football-data.co.uk fixtures": 3,
      "openfootball football.json": 189
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 98,
+     "hc": 98,
+     "hy": 98,
+     "hf": 98
     },
     "markets_without_data": [
      "player props"
@@ -791,23 +805,23 @@
    },
    "ligaportugal": {
     "name": "Liga Portugal",
-    "latest_result": "2026-12-04",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-30",
     "latest_player_stats": null,
-    "upcoming_fixtures": 196,
-    "with_kickoff_time": 7,
+    "upcoming_fixtures": 195,
+    "with_kickoff_time": 6,
     "date_only": 189,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-16",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 7,
+     "football-data.co.uk fixtures": 6,
      "openfootball football.json": 189
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 98,
+     "hc": 98,
+     "hy": 98,
+     "hf": 98
     },
     "markets_without_data": [
      "player props"
@@ -815,23 +829,23 @@
    },
    "eredivisie": {
     "name": "Eredivisie",
-    "latest_result": "2026-12-04",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-29",
     "latest_player_stats": null,
-    "upcoming_fixtures": 178,
-    "with_kickoff_time": 60,
+    "upcoming_fixtures": 175,
+    "with_kickoff_time": 57,
     "date_only": 118,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-05-23",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 7,
+     "football-data.co.uk fixtures": 4,
      "openfootball football.json": 171
     },
     "current_season_stat_coverage_pct": {
-     "hs": 99,
-     "hc": 99,
-     "hy": 99,
-     "hf": 99
+     "hs": 98,
+     "hc": 98,
+     "hy": 98,
+     "hf": 98
     },
     "markets_without_data": [
      "player props"
@@ -842,13 +856,13 @@
     "latest_result": "2026-12-02",
     "latest_team_stats": "2026-12-02",
     "latest_player_stats": null,
-    "upcoming_fixtures": 99,
-    "with_kickoff_time": 14,
+    "upcoming_fixtures": 98,
+    "with_kickoff_time": 13,
     "date_only": 85,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2027-04-10",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 2,
+     "football-data.co.uk fixtures": 1,
      "Wikipedia season article": 97
     },
     "current_season_stat_coverage_pct": {
@@ -980,10 +994,10 @@
      "openfootball football.json": 324
     },
     "current_season_stat_coverage_pct": {
-     "hs": 98,
-     "hc": 98,
-     "hy": 98,
-     "hf": 98
+     "hs": 95,
+     "hc": 95,
+     "hy": 95,
+     "hf": 95
     },
     "markets_without_data": [
      "player props"
@@ -991,7 +1005,7 @@
    },
    "leagueone": {
     "name": "League One",
-    "latest_result": "2026-12-01",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-12-01",
     "latest_player_stats": null,
     "upcoming_fixtures": 0,
@@ -1012,7 +1026,7 @@
    },
    "leaguetwo": {
     "name": "League Two",
-    "latest_result": "2026-12-01",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-12-01",
     "latest_player_stats": null,
     "upcoming_fixtures": 0,
@@ -1022,10 +1036,10 @@
     "fixtures_until": null,
     "fixture_sources": {},
     "current_season_stat_coverage_pct": {
-     "hs": 100,
-     "hc": 100,
-     "hy": 100,
-     "hf": 100
+     "hs": 99,
+     "hc": 99,
+     "hy": 99,
+     "hf": 99
     },
     "markets_without_data": [
      "player props"
@@ -1054,7 +1068,7 @@
    },
    "superlig": {
     "name": "Süper Lig",
-    "latest_result": "2026-11-30",
+    "latest_result": "2026-12-05",
     "latest_team_stats": "2026-11-30",
     "latest_player_stats": null,
     "upcoming_fixtures": 187,
@@ -1067,10 +1081,10 @@
      "football-data.co.uk fixtures": 5
     },
     "current_season_stat_coverage_pct": {
-     "hs": 100,
-     "hc": 100,
-     "hy": 100,
-     "hf": 100
+     "hs": 98,
+     "hc": 98,
+     "hy": 98,
+     "hf": 98
     },
     "markets_without_data": [
      "player props"
@@ -1081,13 +1095,13 @@
     "latest_result": "2026-12-04",
     "latest_team_stats": null,
     "latest_player_stats": null,
-    "upcoming_fixtures": 6,
-    "with_kickoff_time": 6,
+    "upcoming_fixtures": 5,
+    "with_kickoff_time": 5,
     "date_only": 0,
     "postponed_or_abandoned": 0,
     "fixtures_until": "2026-12-06",
     "fixture_sources": {
-     "football-data.co.uk fixtures": 6
+     "football-data.co.uk fixtures": 5
     },
     "current_season_stat_coverage_pct": {
      "hs": 0,
