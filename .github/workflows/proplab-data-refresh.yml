@@ -1,6 +1,6 @@
 # PropLab daily data refresh. Create this file in the repository as:  .github/workflows/proplab-data-refresh.yml
 # It needs _proplab-refresh.zip (the refresh tools) in the top folder of the repository.
-# Runs eight times a day (about 06:07, 07:37, 12:07, 14:37, 17:07, 18:37, 20:07 and 23:02 UK time; GitHub's timezone setting handles GMT/BST).
+# Runs about every 90 minutes from 03:17 to 23:02 UK time (GitHub's timezone setting handles GMT/BST).
 # GitHub may start scheduled runs late, so these are intended starts, not guarantees. A catch-up run at 23:47 only does work if
 # nothing has succeeded since 22:30. Squad lists (Wikipedia) are read at most every 10 hours.
 # Only data-*.json files are ever committed; the site's code is never changed by this workflow.
@@ -29,6 +29,22 @@ on:
     - cron: '2 23 * * *'
       timezone: 'Europe/London'
     - cron: '47 23 * * *'
+      timezone: 'Europe/London'
+    # 5 Dec 2026 (owner): GitHub sometimes starts scheduled runs hours late or drops them (no refresh between 04:46 and 15:32 on 5 Dec).
+    # Extra slots so a dropped run is covered within about 90 minutes. A run with nothing new commits nothing.
+    - cron: '17 3 * * *'
+      timezone: 'Europe/London'
+    - cron: '47 4 * * *'
+      timezone: 'Europe/London'
+    - cron: '17 9 * * *'
+      timezone: 'Europe/London'
+    - cron: '47 10 * * *'
+      timezone: 'Europe/London'
+    - cron: '22 13 * * *'
+      timezone: 'Europe/London'
+    - cron: '52 15 * * *'
+      timezone: 'Europe/London'
+    - cron: '32 21 * * *'
       timezone: 'Europe/London'
   workflow_dispatch:
     inputs:
