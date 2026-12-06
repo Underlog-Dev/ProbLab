@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="ebabbef370bd">
+<meta name="proplab-build" content="f569475ab424">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1057,6 +1057,10 @@ details.bldat>summary.bldh::after{content:'▸';position:absolute;right:4px;top:
 html.stkopen{overflow:hidden}
 button.pxv{border:0;cursor:pointer}
 .pxdone{background:#1b7f3b;color:#fff}
+
+/* Update 132: include in-play toggle */
+.blevip{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;font-size:13px;font-weight:600}
+.blevip input{width:18px;height:18px}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -9383,11 +9387,11 @@ function strictRecord(list) {
   const evs = s.map(evOf).filter(v => v != null), ev = evs.reduce((t, v) => t + v, 0), edges = L.map(b => Number(b.edge)).filter(Number.isFinite);
   return { n: L.length, settled: s.length, pending: L.length - s.length, won: s.filter(b => ['won', 'halfwon'].includes(st(b))).length, lost: s.filter(b => ['lost', 'halflost'].includes(st(b))).length,
     voids: s.filter(b => st(b) === 'void').length, staked, profit, roi: staked ? profit / staked : null, ev, evN: evs.length, edge: edges.length ? edges.reduce((t, v) => t + v, 0) / edges.length : null }; }
-const evOf = b => { if (isAcca(b) || isInplay(b) || !(Number.isFinite(b.p) && b.p > 0)) return null; const { free, boost } = promoOf(b); if (!free && !boost) return b.stake * (b.p * b.odds + (b.push || 0) - 1);
+const evOf = (b, withInplay = false) => { if (isAcca(b) || (isInplay(b) && !withInplay) || !(Number.isFinite(b.p) && b.p > 0)) return null; const { free, boost } = promoOf(b); if (!free && !boost) return b.stake * (b.p * b.odds + (b.push || 0) - 1);
   return b.p * winIfWon(b.stake, free, boost, b.odds) - (1 - b.p - (b.push || 0)) * b.stake; }; // Update 69: with a free bet / boost
 const stat = b => (isAcca(b) ? accaState(b).status : effOf(b) || 'pending');
 /** Pure: totals. Each bet's stake is counted once (an acca once, not per leg). Void bets are left out of staked and profit. */
-function totals(list) {
+function totals(list, opts = {}) { const wi = !!opts.inplay; /* Update 132: include in-play bets in expected profit when asked */
   const part = L => { const s = L.filter(b => stat(b) !== 'pending' && stat(b) !== 'void'), staked = s.reduce((t, b) => t + b.stake, 0), profit = s.reduce((t, b) => t + profitOf(b), 0);
     return { n: L.length, won: L.filter(b => ['won', 'halfwon'].includes(stat(b))).length, lost: L.filter(b => ['lost', 'halflost'].includes(stat(b))).length, open: L.filter(b => stat(b) === 'pending').length,
       voids: L.filter(b => stat(b) === 'void').length, settled: s.length, staked, profit, returned: staked + profit, roi: staked ? profit / staked : null, stakedAll: L.reduce((t, b) => t + b.stake, 0), freeUsed: s.reduce((t, b) => t + promoOf(b).free, 0), promoN: s.filter(b => promoOf(b).free || promoOf(b).boost).length, inplayN: L.filter(isInplay).length,
@@ -9395,10 +9399,10 @@ function totals(list) {
       openStake: L.filter(b => stat(b) === 'pending').reduce((t, b) => t + (Number(b.stake) || 0), 0), openUnits: L.filter(b => stat(b) === 'pending').reduce((t, b) => t + unitsOf(b.stake, b), 0), // Update 78: each bet at its own unit size
        openFree: L.filter(b => stat(b) === 'pending').reduce((t, b) => t + promoOf(b).free, 0) }; };
   const singles = list.filter(b => !isAcca(b)), accas = list.filter(isAcca), all = part(list), sg = part(singles), ac = part(accas);
-  const priced = singles.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && evOf(b) != null), ev = priced.reduce((t, b) => t + evOf(b), 0);
-  const evPlus = priced.filter(b => evOf(b) > 0);
+  const priced = singles.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && evOf(b, wi) != null), ev = priced.reduce((t, b) => t + evOf(b, wi), 0);
+  const evPlus = priced.filter(b => evOf(b, wi) > 0);
   return { ...all, singles: sg, accas: ac, ev, luck: priced.reduce((t, b) => t + profitOf(b), 0) - ev, pricedN: priced.length, evPlusN: evPlus.length,
-    evRoi: priced.length ? ev / priced.reduce((t, b) => t + b.stake, 0) : null, plusProfit: evPlus.reduce((t, b) => t + profitOf(b), 0), minusProfit: priced.filter(b => evOf(b) <= 0).reduce((t, b) => t + profitOf(b), 0) };
+    evRoi: priced.length ? ev / priced.reduce((t, b) => t + b.stake, 0) : null, plusProfit: evPlus.reduce((t, b) => t + profitOf(b), 0), minusProfit: priced.filter(b => evOf(b, wi) <= 0).reduce((t, b) => t + profitOf(b), 0) };
 }
 
 // ---------------------------------------------------------------- automatic settlement (never touches a result you set)
@@ -9510,7 +9514,7 @@ function wireBetLog(root, sport) {
       && (!F.league || (isAcca(b) ? b.legs.some(l => l.fx && l.fx.league === F.league) : b.fx && b.fx.league === F.league)));
     const seasons = [...new Set(all0.filter(b => !isAcca(b) && b.season).map(b => `${b.sport}|${b.season}`))].sort().reverse();
     if (F.season !== 'all' && !seasons.includes(F.season)) F.season = 'all';
-    const L = F.season === 'all' ? all : all.filter(b => !isAcca(b) && `${b.sport}|${b.season}` === F.season), T = totals(L);
+    const L = F.season === 'all' ? all : all.filter(b => !isAcca(b) && `${b.sport}|${b.season}` === F.season), EVIP = (() => { try { return localStorage.getItem('proplab.evinplay.v1') === '1'; } catch { return false; } })(), T = totals(L, { inplay: EVIP });
     const tile = (v, l, cls = '') => `<div class="tile bltile ${cls}"><b>${v}</b><span>${l}</span></div>`, roi = r => (r == null ? '–' : `${(r * 100).toFixed(1)}%`);
     const lgs = [...new Set(all0.flatMap(b => (isAcca(b) ? b.legs : [b]).filter(x => x.fx).map(x => x.fx.league)))];
     const S = T.singles, Ac = T.accas;
@@ -9521,7 +9525,7 @@ function wireBetLog(root, sport) {
         ${lgs.length ? `<select class="in" data-blleague aria-label="League"><option value="">Every league</option>${lgs.map(l => `<option value="${esc(l)}"${F.league === l ? ' selected' : ''}>${esc(leagueName(l))}</option>`).join('')}</select>` : ''}
         ${seasons.length > 1 ? `<select class="in" data-blseason aria-label="Season"><option value="all">Every season</option>${seasons.map(k => { const [sp, se] = k.split('|'); return `<option value="${esc(k)}"${k === F.season ? ' selected' : ''}>${esc(`${SPORT_NAME[sp] || sp} ${seasonName(sp, se)}`)}</option>`; }).join('')}</select>` : ''}</div>
       <div class="tiles bltiles">${tile(gbp(T.staked), T.promoN ? 'Total staked (settled, your own money)' : 'Total staked (settled)')}${tile(sgbp(T.profit), `Profit / loss (settled bets only${T.open ? `; ${T.open} pending not counted` : ''})`, T.profit >= 0 ? 'pos' : 'neg')}${tile(roi(T.roi), 'Return on stakes')}${tile(`${T.won} / ${T.lost} / ${T.voids}`, 'Won / lost / void')}
-        ${tile(`${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (singles with a fair price${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} not counted` : ''})`, T.ev >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}</div>
+        ${tile(`${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (singles with a fair price${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVIP ? 'counted, at the pre-game model %' : 'not counted'}` : ''})${T.inplayN ? `<label class="blevip"><input type="checkbox" data-blevip${EVIP ? ' checked' : ''}> Include in-play</label>` : ''}`, T.ev >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}</div>
       ${F.view === 'all' && L.length ? `<div class="tblscroll"><table class="risktb bltypes"><tr><th></th><th title="won – lost – void">W–L–V</th><th>Pend.</th><th>Staked</th><th>P/L</th><th>ROI</th></tr>
         ${[['Singles', S], ['Accas', Ac], ['All', T]].map(([n, x]) => `<tr${n === 'All' ? ' class="bltot"' : ''}><th>${n} <span class="xs muted">(${x.n})</span></th><td>${x.won}–${x.lost}–${x.voids}</td><td>${x.open}</td><td>${gbp(x.staked)}</td><td class="${x.profit >= 0 ? 'hit' : 'miss'}">${sgbp(x.profit)}</td><td>${roi(x.roi)}</td></tr>`).join('')}</table></div>` : ''}
       ${T.pricedN ? `<p class="xs muted" style="margin:4px 0 0">EV+ singles: ${sgbp(T.plusProfit)} actual · EV− singles: ${sgbp(T.minusProfit)} actual. ${T.evRoi != null ? `Average edge: ${(T.evRoi * 100).toFixed(1)}% of stake.` : ''} Expected profit is what your prices were worth on average; the gap to actual profit is mostly luck over a short run.</p>` : ''}
@@ -9825,7 +9829,8 @@ function wireBetLog(root, sport) {
   onUnitChange(box, () => { drawTotals(); drawDraft(); drawForm(); });
   box.addEventListener('toggle', e => { const d = e.target.closest && e.target.matches('details[data-bldate]') ? e.target.dataset.bldate : null; if (d) { if (e.target.open) OPEN_DAYS.add(d); else OPEN_DAYS.delete(d); } }, true); // Update 71: your unit size / currency changed
   box.addEventListener('click', e => {
-    { const t = e.target; if (t.matches('[data-inplay]')) { const c = t.closest('[data-ipctx]').dataset.ipctx;
+    { const t = e.target; if (t.matches('[data-blevip]')) { try { localStorage.setItem('proplab.evinplay.v1', t.checked ? '1' : '0'); } catch { /* this visit only */ } drawTotals(); return; }
+      if (t.matches('[data-inplay]')) { const c = t.closest('[data-ipctx]').dataset.ipctx;
         if (c === 'form') { F.inplay = t.checked; drawPrice(); } else if (c === 'draft') { const d = loadDraft(); d.inplay = t.checked; saveDraft(d); const q = box.querySelector('[data-bldsum]'); if (q) q.innerHTML = draftSum(d); }
         return; } }
     { const t = e.target, pr = t.closest('[data-pr]');
