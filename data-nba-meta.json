@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-06T14:00:15Z",
+ "updated": "2026-12-06T23:14:11Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -273,7 +273,7 @@
    "group": "HOU",
    "file": "data-nba-logs-HOU.json",
    "players": 17,
-   "rows": 4793
+   "rows": 4807
   },
   {
    "group": "IND",
@@ -351,7 +351,7 @@
    "group": "PHX",
    "file": "data-nba-logs-PHX.json",
    "players": 19,
-   "rows": 4034
+   "rows": 4047
   },
   {
    "group": "POR",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9006,
-  "final": 8105,
+  "final": 8106,
   "players": 1196,
-  "player_games": 213139,
+  "player_games": 213166,
   "quarter_points_ok": 173295,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 172172,
