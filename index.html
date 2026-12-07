@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="4d50ce842830">
+<meta name="proplab-build" content="0427057aa568">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1086,6 +1086,7 @@ button.pxv{border:0;cursor:pointer}
 .pxgrpq{margin:0;padding:8px 10px;background:rgba(127,127,127,.18);border-top:1px solid rgba(127,127,127,.3)}
 .cbdbtn{display:block;width:100%;margin:8px 0;padding:10px;font-weight:700}
 .hcmpmodal [data-cbalt] button,.hcmpmodal [data-cbpersp] button{white-space:normal;overflow-wrap:anywhere}
+.stkwarn{margin:8px 0;padding:10px;border-radius:10px;background:rgba(240,170,60,.16);border:1px solid rgba(240,170,60,.6);color:#ffd28a;font-size:14px;line-height:1.35}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -5637,11 +5638,15 @@ function openDetail(x, per, venueSame, onLine = null) {
     wireHCards(modal.querySelector('.sheet'), reg, () => {}); wireBarTaps(modal.querySelector('.sheet'), e => reg.get(e.dataset.cid), 'football', null);
   };
   document.body.appendChild(modal); const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; render();
+  /* Update 140 (owner, 7 Dec): a toggle never sends the page back to the top: the tapped control stays exactly where it was on screen */
+  const keepPlace = (sel, fn) => { const sc = () => { const sh = modal.querySelector('.sheet'); return sh && sh.scrollHeight > sh.clientHeight + 1 && getComputedStyle(sh).overflowY !== 'visible' ? sh : modal; };
+    const a = modal.querySelector(sel), top = a ? a.getBoundingClientRect().top : null, sy = sc().scrollTop, ph = modal.style.minHeight;
+    fn(); const el = sc(); el.scrollTop = sy; const b = modal.querySelector(sel); if (b && top != null) el.scrollTop += b.getBoundingClientRect().top - top; };
   modal.addEventListener('click', e => {
     if (e.target.closest('[data-close]')) { modal.remove(); document.body.style.overflow = prev; if (onLine && L !== x.L) onLine(L); return; }
-    const ds = e.target.closest('[data-dstep]'); if (ds) { const sh = modal.querySelector('.sheet'), sy = sh ? sh.scrollTop : 0; L = Math.max(lineMin(x.def), Math.round((L + Number(ds.dataset.dstep)) * 2) / 2); render(); const sh2 = modal.querySelector('.sheet'); if (sh2) sh2.scrollTop = sy; return; }
-    const alt = e.target.closest('[data-cbalt] button'); if (alt) { bDef = alt.dataset.v === 'own' ? x.def : x.sj.dB; reg.delete(`cbd|B|${x.cid}|${x.def.key}`); reg.delete(`cbd|B|${x.cid}|${x.sj.dB.key}`); render(); return; }
-    const pp = e.target.closest('[data-cbpersp] button'); if (pp) { persp = pp.dataset.v; render(); }
+    const ds = e.target.closest('[data-dstep]'); if (ds) { keepPlace('[data-dline]', () => { L = Math.max(lineMin(x.def), Math.round((L + Number(ds.dataset.dstep)) * 2) / 2); render(); }); return; }
+    const alt = e.target.closest('[data-cbalt] button'); if (alt) { keepPlace('[data-cbalt]', () => { bDef = alt.dataset.v === 'own' ? x.def : x.sj.dB; reg.delete(`cbd|B|${x.cid}|${x.def.key}`); reg.delete(`cbd|B|${x.cid}|${x.sj.dB.key}`); render(); }); return; }
+    const pp = e.target.closest('[data-cbpersp] button'); if (pp) { keepPlace('[data-cbpersp]', () => { persp = pp.dataset.v; render(); }); }
   });
 }
 /** Compare Price for a play: the selected team's own record goes to Value; the opponent is shown beside it as research. */
@@ -7390,7 +7395,9 @@ function pickPlays(cands, o, blowout = () => null) {
 /* Update 100 (owner, 15 Nov: 9 games, 1 play): minP 0.58 -> 0.55. Season backtest, main lines: plays the model rates 55-57% that pass the other
    Strict rules came in 60.7% (275), as well as the 58%+ ones; the 5% EV at your price still decides Back it. The "last 10" rule is dropped
    (no better with it than without); the season hit-rate rule stays. */
-const STRICT = { minMinRatio: 0.85, minP: 0.55, minHit: 0.60, minHitN: 6, oppPoor: 0.40, oppN: 5, minOdds: 1.70, maxOdds: 3.00, minEV: 0.05 /* Update 92 (owner): at least 5% EV */, edge: 0.05, edgeLong: 0.08, longFrom: 2.50, evCheck: 0.25 };
+/* Update 141 (owner, 7 Dec: Nembhard 10+ R+A, 10/18 this season, hidden). Season backtest, 31 Oct - 6 Dec, main lines: plays at 55-59% this season
+   that pass every other Strict rule came in 60.1% (381), at least as well as the 60%+ ones (56.8%, 484). So 60% -> 55%. */
+const STRICT = { minMinRatio: 0.85, minP: 0.55, minHit: 0.55, minHitN: 6, oppPoor: 0.40, oppN: 5, minOdds: 1.70, maxOdds: 3.00, minEV: 0.05 /* Update 92 (owner): at least 5% EV */, edge: 0.05, edgeLong: 0.08, longFrom: 2.50, evCheck: 0.25 };
 function strictLine(c) {
   const cur = c.rows.filter(q => q.season === c.cur); if (cur.length < STRICT.minHitN || c.def.binary) return null;
   const avg = cur.reduce((t, q) => t + q.value, 0) / cur.length, L0 = Math.floor(avg) + 0.5;
@@ -7414,7 +7421,7 @@ function strictPick(cands, o, blowout = () => null) {
       const hs = r.hr.season, h10 = r.hr.l10;
       if (!(hs.n >= STRICT.minHitN && hs.pct >= STRICT.minHit * 100 - 1e-9)) continue; void h10;
       const vo = vsOppOf(c, L, side); if (vo && vo.n >= STRICT.oppN && vo.hit / vo.n < STRICT.oppPoor) continue;
-      if (strictMaxOdds(r.p) < strictMinOdds(r.p)) continue; /* Update 94 (owner): a play no real price can back (e.g. model 80% = fair 1.25: 1.70+ would be 10+ points below it) is never shown */
+      /* Update 141 (owner): the 10-point rule is gone, so no play is hidden for having a model figure far above every price. Was Update 94: */ void 0; /* Update 94 (owner): a play no real price can back (e.g. model 80% = fair 1.25: 1.70+ would be 10+ points below it) is never shown */
       /* Update 115 (owner, 19 Nov): no player limit. Every play that passes the rules is listed, including several from the same player or game. */
       const k = `${c.id}|${side}`; best.set(k, { c, side, rep: r, strict: true });
     }
@@ -7438,7 +7445,8 @@ function accaSafeOk(c, side, r) {
 // at 2.0+. Not random stats or flukes, the owner's rules: the player must genuinely produce this stat (bookmaker-sized lines only, e.g.
 // no 1.5 assists; three-pointers need the attempts to back them up), good form this season AND recently AND before that (not a hot
 // streak), good H2H, a good matchup, Strong evidence, and the strict filter's safety checks. One play per player per game.
-const VALUE = { minP: 0.45, maxP: 0.59, minOdds: 1.95, maxOdds: 3.20, edge: 0.06, evCheck: 0.30, formMin: 0.5, baseMin: 0.45, minSeasonN: 8, h2hMin: 0.5, h2hGood: 0.6, h2hN: 3, tpaPerLine: 3 };
+/* Update 141: top of the range 59% -> 65%. Backtest: the extra 60-65% plays came in 57.1% (329), better than the 45-59% ones (54.1%). */
+const VALUE = { minP: 0.45, maxP: 0.65, minOdds: 1.95, maxOdds: 3.20, edge: 0.06, evCheck: 0.30, formMin: 0.5, baseMin: 0.45, minSeasonN: 8, h2hMin: 0.5, h2hGood: 0.6, h2hN: 3, tpaPerLine: 3 };
 // NBA: only the main markets, and never below the smallest line bookmakers usually offer for a real contributor
 const BOOK_MIN_LINE_NBA = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 1.5, pr: 12.5, pa: 12.5, ra: 5.5, pra: 15.5 };
 const VALUE_MIN_LINE = { pts: 9.5, reb: 3.5, ast: 2.5, tpm: 1.5, pr: 12.5, pa: 12.5, ra: 5.5, pra: 15.5 };
@@ -7448,7 +7456,7 @@ function valueLines(c) { // the bookmaker's main line (nearest his season averag
 /** Why a play fails the value rules ('' = it passes). */
 function valueWhy(c, side, r) {
   const S = VALUE; if (!r) return 'no estimate';
-  if (r.p < S.minP || r.p > S.maxP) return 'outside 45-59%';
+  if (r.p < S.minP || r.p > S.maxP) return `outside ${Math.round(S.minP * 100)}-${Math.round(S.maxP * 100)}%`;
   if (!r.conf || r.conf.rank < 3) return 'evidence not Strong';
   if (c.sport === 'nba') { const m = VALUE_MIN_LINE[c.def.key]; if (m == null) return 'not a main market'; if (r.L < m - 1e-9) return 'line too low to be a real bookmaker market';
     if (c.def.key === 'tpm') { const a = c.rows.slice(0, 10).map(q => q.raw && Number(q.raw.tpa)).filter(Number.isFinite); if (a.length < 5 || a.reduce((t, x) => t + x, 0) / a.length < S.tpaPerLine * r.L) return 'not enough three-point attempts to trust the makes'; } }
@@ -7478,18 +7486,22 @@ function valueVerdict(p, dec, ref) {
   if (dec > S.maxOdds + 1e-9) return { ok: false, why: `your odds are above ${S.maxOdds.toFixed(2)}: a price that long usually means the bookmaker knows something (check the news)` };
   { const g = gapPass(p, ref > 1 && ref < dec ? 1 / ref : imp); if (g) return g; } const viaRef = ref > 1 && ref < dec && overGap(p, imp); /* Update 103: the gap is checked against the shortest price you have seen */
   if (edge < S.edge - 1e-9) return { ok: false, why: `edge ${(edge * 100).toFixed(1)} pts (model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds); it needs ${Math.round(S.edge * 100)}+ pts` };
+  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts, EV +${(ev * 100).toFixed(0)}%. ${gw}` }; }
   if (ev > S.evCheck) return { ok: true, warn: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts, EV +${(ev * 100).toFixed(0)}%: unusually big. Check the news (minutes, line-up, role) first; if nothing explains the price, back it at half stake` };
   return { ok: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts (model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds)` };
 }
 const valueMinOdds = p => Math.max(VALUE.minOdds, 1 / Math.max(1e-9, p - VALUE.edge));
 /* Update 91 (owner's prices, 14 Nov: 549 NBA lines): when the model is far above the bookmaker the model is usually the one that's wrong (e.g. Cade 8+ assists: model 80%, price 1.50 = 67%), so a gap this big is a Pass */
-const MARKET_GAP = 0.10;
+/* Update 141 (owner, 7 Dec): "I don't want that 10 point rule". It no longer turns a play into a Pass; a model more than 8 points above your
+   price gets a warning (on the card and as a pop-up when you add the bet) instead. Backtest: the plays the rule hid (model 70%+) came in 68%. */
+const MARKET_GAP = 0.08;
 /* Update 95 (owner): compared on the whole-number % shown (65% v 55% = 10 points = fine; 11+ = Pass) */
 const overGap = (p, imp) => Math.round(p * 100) - Math.round(imp * 100) > Math.round(MARKET_GAP * 100);
 /* Update 103 (owner, 16 Nov): bet365 priced a play longer than the 10-point rule allowed, while other bookmakers were within it. The rule is
    there to catch a wrong model, and other bookmakers' shorter prices show the model isn't the outlier, so you can give it the shortest price
    seen elsewhere; EV still uses your own odds. */
-const gapPass = (p, imp) => (overGap(p, imp) ? { ok: false, gap: true, why: `the model (${(p * 100).toFixed(0)}%) is more than ${Math.round(MARKET_GAP * 100)} points above your price (${(imp * 100).toFixed(0)}%): bookmakers are rarely that wrong, so this is more likely a model error. Pass` } : null);
+const gapPass = () => null; /* Update 141: never a Pass */
+const gapWarnTxt = (p, dec) => (dec > 1 && overGap(p, 1 / dec) ? `The model (${Math.round(p * 100)}%) is ${Math.round(p * 100) - Math.round(100 / dec)} points above your price (${Math.round(100 / dec)}%). Bookmakers are rarely that far out, so check the news first (minutes, line-up, injuries). If nothing explains it, it's a big edge.` : '');
 /** The strict verdict for a price: { ok, warn, why }. p = the model chance, dec = your odds (decimal). */
 function strictVerdict(p, dec, ref) { // Update 89 (owner, 14 Nov): one rule. EV+ at your odds (inside 1.70-3.00) = Back it; otherwise Pass.
   const S = STRICT, imp = 1 / dec, ev = p * dec - 1;
@@ -7500,12 +7512,13 @@ function strictVerdict(p, dec, ref) { // Update 89 (owner, 14 Nov): one rule. EV
   /* Update 117 (owner, 21 Nov): 6% maximum. Edges above this lost in the owner's own log, so they are not shown. */
   const overMax = ev > 0.06 + 1e-9; /* Update 117: over 6% is still shown, with a warning that it may be unreliable */
   { const g = gapPass(p, ref > 1 && ref < dec ? 1 / ref : imp); if (g) return g; } const viaRef = ref > 1 && ref < dec && overGap(p, imp); /* Update 103: the gap is checked against the shortest price you have seen */
+  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `EV+ ${(ev * 100).toFixed(1)}%. ${gw}` }; }
   if (overMax) return { ok: true, warn: true, viaRef, why: `EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds. EV ${(ev * 100).toFixed(1)}% is over the 6% maximum, so this may be unreliable. Check the news first.` };
   return { ok: true, viaRef, why: `EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds${ev > S.evCheck ? '. A big gap: the stake (on the model + bookmaker blend) is already cut down for it' : ''}` };
 }
 /** The shortest odds that pass the strict rules for a model chance. */
 /* the longest odds before the market-gap rule makes it a Pass (Update 91) */
-const gapMaxOdds = p => { const m = Math.round(p * 100) - Math.round(MARKET_GAP * 100) - 0.5; return m > 0 ? Math.floor(10000 / m) / 100 : Infinity; }; /* longest odds whose rounded % is within the gap */
+const gapMaxOdds = () => Infinity; /* Update 141: no cap from the gap any more */ /* longest odds whose rounded % is within the gap */
 const strictMaxOdds = p => Math.min(STRICT.maxOdds, gapMaxOdds(p));
 const valueMaxOdds = p => Math.min(VALUE.maxOdds, gapMaxOdds(p));
 const strictMinOdds = p => Math.max(STRICT.minOdds, Math.ceil(100 * (1 + STRICT.minEV) / Math.max(1e-9, p)) / 100); // the shortest price with 5%+ EV (Update 92)
@@ -7571,7 +7584,7 @@ const fmtLineName = (c, r) => (c.def.binary ? `${c.def.label}: ${r.side === 'und
 const ladderName = (c, r) => (c.def.binary || r.side === 'under' ? fmtLineName(c, r) : `${Math.floor(r.L) + 1}+ ${c.def.label}`);
 void sdFor; void nbaLines;
 
-return { hitRates, FB_BOOK_LINES, confidenceOf, RANK_W, overallOf, evalAt, linesOf, histCandidate, buildCandidates, clearCandidateCache, pickPlays, STRICT, strictLine, minutesSteady, strictSkip, vsOppOf, strictPick, ACCA_SAFE, accaSafeOk, VALUE, BOOK_MIN_LINE_NBA, VALUE_MIN_LINE, valueWhy, valuePick, valueVerdict, valueMinOdds, MARKET_GAP, overGap, strictVerdict, gapMaxOdds, strictMaxOdds, valueMaxOdds, strictMinOdds, bestLine, passes, SORTS, sortPlays, streaks, reasonOf, fmtLineName, ladderName };
+return { hitRates, FB_BOOK_LINES, confidenceOf, RANK_W, overallOf, evalAt, linesOf, histCandidate, buildCandidates, clearCandidateCache, pickPlays, STRICT, strictLine, minutesSteady, strictSkip, vsOppOf, strictPick, ACCA_SAFE, accaSafeOk, VALUE, BOOK_MIN_LINE_NBA, VALUE_MIN_LINE, valueWhy, valuePick, valueVerdict, valueMinOdds, MARKET_GAP, overGap, gapWarnTxt, strictVerdict, gapMaxOdds, strictMaxOdds, valueMaxOdds, strictMinOdds, bestLine, passes, SORTS, sortPlays, streaks, reasonOf, fmtLineName, ladderName };
 })();
 __m['nbalive'] = (() => {
 // NBA Live Simulator model (owner request 28 Oct 2026). Pure functions shared by the site and the backtest (owner-tools/nba-live-backtest.mjs),
@@ -7940,14 +7953,14 @@ __m['stakeask'] = (() => {
 const { esc } = __m['util'];
 
 let open = null;
-function askStake({ title = 'Add this play', sub = '', book = null, suggest = 0 } = {}) {
+function askStake({ title = 'Add this play', sub = '', book = null, suggest = 0, warn = '' } = {}) {
   if (open) open.close(null);
   return new Promise(resolve => {
     let pick = book || 'real';
     const el = document.createElement('div');
     el.className = 'stkask'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', title);
     const draw = () => {
-      el.innerHTML = `<form class="stkbox"><b class="stkt">${esc(title)}</b>${sub ? `<p class="stks">${esc(sub)}</p>` : ''}
+      el.innerHTML = `<form class="stkbox"><b class="stkt">${esc(title)}</b>${sub ? `<p class="stks">${esc(sub)}</p>` : ''}${warn ? `<p class="stkwarn" role="alert">⚠ ${esc(warn)}</p>` : ''}
         ${book ? '' : `<div class="stkseg" role="group" aria-label="Where to add it"><button type="button" data-stkbook="real" aria-pressed="${pick === 'real'}">Real bet</button><button type="button" data-stkbook="model" aria-pressed="${pick === 'model'}">Model only</button></div>`}
         <label class="stkl">${pick === 'model' ? 'Stake to track (£)' : 'Stake you placed (£)'}<input id="stkin" type="text" inputmode="decimal" autocomplete="off" value="${suggest > 0 ? (Math.round(suggest * 100) / 100).toFixed(2) : ''}" placeholder="e.g. 10"></label>
         ${suggest > 0 ? `<p class="stks">PropLab's suggested stake: £${(Math.round(suggest * 100) / 100).toFixed(2)}</p>` : ''}
@@ -9002,7 +9015,7 @@ __m['v-builder'] = (() => {
 //   season (they came in together 0.99-1.05x as often as multiplying predicts), so NBA builders get a stake. NFL and football same-game
 //   pairs are untested (a striker's shots and his team's corners DO move together): shown and priced, but no stake.
 //   Your price: type the bookmaker's bet-builder odds -> EV = chance x odds - 1, stake = 1/10 Kelly on the combined price (risk.js accaPlan).
-const { buildCandidates, evalAt, ladderName, strictSkip, BOOK_MIN_LINE_NBA, STRICT, MARKET_GAP, overGap, gapMaxOdds } = __m['recplays'];
+const { buildCandidates, evalAt, ladderName, strictSkip, BOOK_MIN_LINE_NBA, STRICT, MARKET_GAP, overGap, gapMaxOdds, gapWarnTxt } = __m['recplays'];
 const { fixtures } = __m['v-acca'];
 const { usAdapter } = __m['v-hiwi'];
 const { recTabs } = __m['rectabs'];
@@ -9035,7 +9048,7 @@ const bbWindow = p => ({ lo: Math.max(BB_STRICT.minOdds, Math.ceil(100 * (1 + BB
 function bbVerdict(p, dec) { const ev = p * dec - 1, imp = 1 / dec;
   if (dec < BB_STRICT.minOdds - 1e-9) return { ok: false, why: `your odds are below ${BB_STRICT.minOdds.toFixed(2)}` };
   if (ev < BB_STRICT.minEV - 1e-9) return { ok: false, why: `EV ${(ev * 100).toFixed(1)}%: under the ${Math.round(BB_STRICT.minEV * 100)}% minimum` };
-  if (overGap(p, imp)) return { ok: false, gap: true, why: `the model (${(p * 100).toFixed(0)}%) is more than ${Math.round(MARKET_GAP * 100)} points above your price (${(imp * 100).toFixed(0)}%): more likely a model error` };
+  if (overGap(p, imp)) return { ok: true, warn: true, gapWarn: true, why: `EV +${(ev * 100).toFixed(1)}% at ${dec.toFixed(2)}. ${gapWarnTxt(p, dec)}` }; /* Update 141: a warning, not a Pass */
   return { ok: true, why: `EV +${(ev * 100).toFixed(1)}% at ${dec.toFixed(2)}` }; }
 const KEY = 'proplab.builders.v1';
 let F = null; const CACHE = new Map();
@@ -9079,7 +9092,7 @@ async function viewBuilders(root, sport) {
       <div class="strictbox${f.strict ? ' on' : ''}" data-bbstrictbox><label class="hcheck strictlbl"><input type="checkbox" data-bbstrict ${f.strict ? 'checked' : ''}> <b>Strict builders</b> <span class="xs muted">(only the best doubles and trebles)</span></label>
         <details class="xs"><summary>The rules</summary><ol class="strictrules"><li>Every leg: 65%+, Strong evidence, and he's hit it in ${Math.round(STRICT.minHit * 10)}+ of 10 this season and in his last 10. No steals or blocks legs (not yet checked against real prices).</li>
         <li>The double or treble comes in ${Math.round(BB_STRICT.minCombo * 100)}%+ of the time (lower than a single needs, as both legs have to land).</li>
-        <li>Type the bookmaker's builder price: <b>Back it</b> at ${BB_STRICT.minOdds.toFixed(2)} or longer with ${Math.round(BB_STRICT.minEV * 100)}%+ EV; a Pass if the model is more than ${Math.round(MARKET_GAP * 100)} points above the price. Each one shows the range of odds worth backing.</li></ol></details></div>`; };
+        <li>Type the bookmaker's builder price: <b>Back it</b> at ${BB_STRICT.minOdds.toFixed(2)} or longer with ${Math.round(BB_STRICT.minEV * 100)}%+ EV; a warning if the model is more than ${Math.round(MARKET_GAP * 100)} points above the price. Each one shows the range of odds worth backing.</li></ol></details></div>`; };
   const legTxt = l => `${esc(l.c.name)}: ${esc(ladderName(l.c, l.r))} <span class="muted">(${(l.r.p * 100).toFixed(0)}%, ${esc(l.r.conf.label)})</span>`;
   const priceBox = (id, cb) => { const txt = ODDS.get(bbSig(cb)) || '', od = txt ? parseIn(txt) : null; let o = '<span class="xs muted">Type the bookmaker\'s bet-builder price for the EV and a stake.</span>';
     if (od && od.dec && f.strict && !cb.own) { const Dd = od.exact ?? od.dec, v = bbVerdict(cb.p, Dd); if (!v.ok && !v.gap) return `<div class="hrodds" data-bbbox="${esc(id)}"><label class="field" style="margin:0"><span>Bookmaker's bet-builder odds</span><input class="in" data-bbodds inputmode="text" autocomplete="off" placeholder="${esc(PLACEHOLDER[oddsFmt()] || PLACEHOLDER.dec)}" value="${esc(txt)}"></label><div class="small" data-bbout aria-live="polite"><div class="sverdict pass" data-sverdict="pass">✕ Pass: ${esc(v.why)}</div></div></div>`; }
@@ -10298,7 +10311,7 @@ __m['v-recommended'] = (() => {
 // carry the play to Compare Price. Each card's line can be changed (everything recalculates; the card stays where it is). Nothing is
 // ranked by EV: there are no bookmaker prices until you type one.
 const { EVID_INTRO } = __m['confidence'];
-const { buildCandidates, pickPlays, sortPlays, SORTS, evalAt, linesOf, reasonOf, fmtLineName, ladderName, passes, streaks, strictPick, strictVerdict, strictMinOdds, strictMaxOdds, valueMaxOdds, STRICT, MARKET_GAP, valuePick, valueVerdict, valueMinOdds, VALUE, vsOppOf } = __m['recplays'];
+const { buildCandidates, pickPlays, sortPlays, SORTS, evalAt, linesOf, reasonOf, fmtLineName, ladderName, passes, streaks, strictPick, strictVerdict, strictMinOdds, strictMaxOdds, valueMaxOdds, STRICT, MARKET_GAP, gapWarnTxt, valuePick, valueVerdict, valueMinOdds, VALUE, vsOppOf } = __m['recplays'];
 const { carryPrice } = __m['pricecheck'];
 const { muHtml } = __m['matchupui'];
 const { usAdapter } = __m['v-hiwi'];
@@ -10465,15 +10478,15 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
         <details class="xs"><summary>The rules</summary><ol class="strictrules">
           <li>The usual bookmaker line: the one nearest his season average (so it's priced near evens), and the model gives it ${Math.round(STRICT.minP * 100)}%+.</li>
           <li>Strong evidence${sport !== 'football' ? ' and an Easy or OK matchup' : ''}.</li>
-          <li>He's hit it in ${Math.round(STRICT.minHit * 10)}+ of 10 this season (${STRICT.minHitN}+ games).</li>
+          <li>He's hit it in ${Math.round(STRICT.minHit * 100)}%+ of his games this season (${STRICT.minHitN}+ games).</li>
           <li>Not poor against tonight's opponent (under ${Math.round(STRICT.oppPoor * 100)}% over ${STRICT.oppN}+ meetings), not just back from an injury, and not on the injury report.</li>
           <li>Every play that passes the rules is shown, including several from the same player or game.</li>
           <li>Type your odds and each play says <b>Back it</b> or <b>Pass</b>, nothing in between: <b>Back it</b> when it is at least ${Math.round(STRICT.minEV * 100)}% EV at your odds (${STRICT.minOdds.toFixed(2)}–${STRICT.maxOdds.toFixed(2)}), at the stake shown. Under ${Math.round(STRICT.minEV * 100)}% EV is a Pass. The model's figures are corrected for the early season (tested on this season's games: strict picks came in 60% of the time).</li>
-          <li>Not too good to be true: if the model is more than ${Math.round(MARKET_GAP * 100)} points above your price (both rounded to whole %), it's a <b>Pass</b>; exactly ${Math.round(MARKET_GAP * 100)} is fine. Checked against real bookmaker prices: a gap that big usually means the model is wrong.</li>
+          <li>A big gap is a warning, not a Pass: if the model is more than ${Math.round(MARKET_GAP * 100)} points above your price, the play still says Back it, with a warning to check the news first (and the same warning pops up when you add the bet).</li>
         </ol><p class="xs muted" style="margin:4px 0 0">Your games, side (over / under), markets and minimum minutes still apply. The other filters are replaced by these rules while it's ticked.</p></details></div>
       <div class="strictbox valuebox${s.f.value ? ' on' : ''}" data-valuebox><label class="hcheck strictlbl"><input type="checkbox" data-rvalue ${s.f.value ? 'checked' : ''}> <b>Value at 2.0+</b> <span class="xs muted">(about a coin flip or better, on lines you can often get at 2.0 or longer)</span></label>
         <details class="xs"><summary>The rules</summary><ol class="strictrules">
-          <li>The model gives it ${Math.round(VALUE.minP * 100)}–${Math.round(VALUE.maxP * 100)}% (fair odds about 1.70–2.20), at the bookmaker's main line or the next line up.</li>
+          <li>The model gives it ${Math.round(VALUE.minP * 100)}–${Math.round(VALUE.maxP * 100)}% (fair odds about 1.55–2.20), at the bookmaker's main line or the next line up.</li>
           <li>A stat he really produces: ${sport === 'nba' ? 'main markets only, never below the smallest line bookmakers offer for a real contributor (points 9.5, rebounds 3.5, assists 2.5, threes 1.5...); threes also need the attempts (3+ a game per three he needs)' : 'only the lines bookmakers price'}.</li>
           <li>Not a fluke: ${Math.round(VALUE.formMin * 100)}%+ this season (${VALUE.minSeasonN}+ games) and in his last 10, and ${Math.round(VALUE.baseMin * 100)}%+ before this season.</li>
           <li>${sport !== 'football' ? `A good matchup (Easy; OK only with a good H2H, ${Math.round(VALUE.h2hGood * 100)}%+), ` : ''}not poor against tonight's opponent (${Math.round(VALUE.h2hMin * 100)}%+ over ${VALUE.h2hN}+ meetings), Strong evidence, not just back from an injury, not on the injury report${sport === 'nba' ? ', minutes not shrinking' : ''}.</li>
@@ -10500,7 +10513,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
         ${sport === 'football' ? '' : `<label class="hcheck sovr"><input type="checkbox" data-rck="injOk" ${f.injOk ? 'checked' : ''}><span>Include players listed Questionable / Doubtful</span></label>`}
         ${sport !== 'football' ? `<label class="hcheck sovr"><input type="checkbox" data-rck="hideBlowout" ${f.hideBlowout ? 'checked' : ''}><span>Hide games with high blowout risk</span></label>` : ''}
       </details>`;
-    scrollTo(0, y);
+    window.scrollTo({ top: y, behavior: 'instant' });
   };
   // ---------------- evaluation ----------------
   let token = 0;
@@ -10832,7 +10845,22 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const teams = [...new Set(want.filter(c => norm(`${c.team} ${tName(c.team)}`).includes(q)).map(c => c.team))]; if (!teams.length) return '';
     return teams.map(t => `<div class="card pxteam" data-pxteam="${esc(t)}"><b>${esc(tName(t))}: ${sport === 'nba' ? `main players (${STARTER_MIN}+ min a game, last 10)` : 'players'}</b>${playersHtml(mainPlayers(t, null).filter(x => fids.has(x.c.fid) || fids.has(String(x.c.fid))))}</div>`).join(''); };
   const openPX = c => { if (BR) pg.classList.add('pxmode'); const fx = c.kind === 'team' || c.kind === 'match'; PX = { pid: c.pid, fid: String(c.fid), name: fx ? `${c.f.home} v ${c.f.away}` : c.name, fx, home: fx ? c.f.home : null, away: fx ? c.f.away : null, y: window.scrollY, kept: new Map(s.kept) }; s.kept.clear(); pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); };
-  const closePX = () => { const y = PX.y; s.kept = PX.kept; PX = null; if (!BR) pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); };
+  const closePX = () => { const y = PX.y; s.kept = PX.kept; PX = null; if (!BR) pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' })); };
+  /* Update 140 (owner, 7 Dec): "nothing should ever jump to the top or bounce around when changing filters". Whatever you tap or change
+     (a filter, a tick box, a line, a toggle) stays at exactly the same place on screen afterwards, even when text above it appears or
+     goes. Opening or leaving a page (a match view, Back) is the only thing that moves you. */
+  const ANCHOR_SKIP = '[data-rpx],[data-pxback],[data-brgo],[data-brback],[data-brteam],[data-rcbd],a[href]';
+  const keepAnchor = e => { const el0 = e.target.closest && e.target.closest('button,input,select,summary,label,[data-rbar]'); if (!el0 || el0.closest(ANCHOR_SKIP)) return;
+    const el = el0.tagName === 'LABEL' ? (el0.querySelector('input,select') || el0) : el0, at = [...el.attributes].find(a => a.name.startsWith('data-') && a.name !== 'data-slipid'), card = el.closest('[data-rid]');
+    let sel = at ? `[${at.name}${at.value !== '' ? `="${CSS.escape(at.value)}"` : ''}]` : el.tagName === 'SUMMARY' ? 'summary' : null; if (!sel) return;
+    if (card && card !== el) sel = `[data-rid="${CSS.escape(card.dataset.rid)}"] ${sel}`;
+    let idx; try { idx = [...pg.querySelectorAll(sel)].indexOf(el); } catch { return; } if (idx < 0) return;
+    const top = el.getBoundingClientRect().top, px0 = PX, br0 = BR ? BR.t : undefined; let sy = null;
+    const fix = () => { if (PX !== px0 || (BR ? BR.t : undefined) !== br0) return; if (sy != null && Math.abs(window.scrollY - sy) > 2) return; /* you scrolled meanwhile: leave it */
+      const n = pg.querySelectorAll(sel)[idx]; if (!n || !n.isConnected) return; const r = n.getBoundingClientRect(); if (!r.height && !r.width) return;
+      const d = r.top - top; if (Math.abs(d) > 1) window.scrollTo({ top: window.scrollY + d, behavior: 'instant' }); sy = window.scrollY; };
+    setTimeout(fix, 0); requestAnimationFrame(() => requestAnimationFrame(fix)); setTimeout(fix, 450); };
+  pg.addEventListener('click', keepAnchor, true); pg.addEventListener('change', keepAnchor, true);
   pg.addEventListener('click', e => { if (!PX) return; const t = e.target;
     if (t.closest('[data-pxback]')) { closePX(); return; }
     const m = t.closest('[data-pxmode]'); if (m) { PXP.mode = m.dataset.pxmode; savePxPrefs(PXP); renderPX(true); return; }
@@ -10840,7 +10868,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     if (t.closest('[data-pxclear]')) { for (const x of pxItems()) { const id = `${x.c.id}|${x.side}`; s.odds.delete(id); s.oddsL.delete(id); } renderPX(); return; }
     const pa = t.closest('[data-pxadd]'); if (pa) { e.stopPropagation(); const host = pa.closest('[data-rid]'), x = host && current.find(q => `${q.c.id}|${q.side}` === host.dataset.rid); if (!x) return; const o = pxOddsFor(x); if (!o.dec) return;
       const P = stakePlan({ ...x.rep.e, win: sport === 'football' ? x.rep.p : blendP(x.rep.p, o.dec) }, o.dec, x.rep.conf), u = P ? P.final : 0;
-      askStake({ title: `${x.c.name}: ${x.c.def.label} ${lineWord(x.c, x.rep.L)}`, sub: `At ${fmtOdds(o.dec)} · EV ${pa.dataset.pxevv > 0 ? '+' : ''}${Number(pa.dataset.pxevv).toFixed(1)}%`, book: null, suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+      askStake({ title: `${x.c.name}: ${x.c.def.label} ${lineWord(x.c, x.rep.L)}`, sub: `At ${fmtOdds(o.dec)} · EV ${pa.dataset.pxevv > 0 ? '+' : ''}${Number(pa.dataset.pxevv).toFixed(1)}%`, warn: gapWarnTxt(x.rep.p, o.dec), book: null, suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
         const saved = logSingleNow(selFromCandidate(x.c, 'over', x.rep), o.dec, o.txt, a.gbp, a.book === 'model' ? { book: 'model' } : {});
         const cell = host.querySelector('.pxval') || pa.parentElement; if (cell) cell.innerHTML = saved ? `<span class="pxv pxdone" data-pxdone>✓ ${a.book === 'model' ? 'Model' : 'Real'} ${CUR()}${saved.stake.toFixed(2)}</span>` : '<span class="pxv pxbad">Could not save</span>';
         if (saved && hooks.betlogRefresh) hooks.betlogRefresh(); }); return; }
@@ -10918,7 +10946,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     if (t.closest('[data-rcbd]')) { const x0 = findX(t.closest('[data-rcbd]')); if (x0) openCbd(x0); return; }
     const pn = t.closest('[data-rpx]'); if (pn) { const x0 = findX(pn); if (x0) openPX(x0.c); return; }
     if (t.closest('[data-brgo]')) { BR = { t: null, y: window.scrollY }; pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); return; }
-    if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else if (BR.tab) { location.hash = recTabHref('singles'); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); } return; }
+    if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else if (BR.tab) { location.hash = recTabHref('singles'); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo({ top: y, behavior: 'instant' })); } return; }
     const bt = t.closest('[data-brteam]'); if (bt) { BR.t = bt.dataset.brteam; BR.fid = bt.dataset.brfid; render(); window.scrollTo(0, 0); return; }
     const tp = t.closest('[data-rpxp]'); if (tp) { const [pid, fid] = tp.dataset.rpxp.split('|'); for (const list of s.cands.values()) { const c = list.find(q => q.kind === 'player' && String(q.pid) === pid && String(q.fid) === fid); if (c) { openPX(c); return; } } return; }
     const card = t.closest('.rcard'); if (!card) return; const x = findX(card); if (!x) return;
@@ -10937,7 +10965,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       const u = P ? P.final : 0, sv = s.f.strict ? strictVerdict(r.p, D, mktOf(`${x.c.id}|${x.side}`)) : null, extra = sv && sv.ok ? { strict: true, edge: Math.round((r.p - 1 / D) * 1e4) / 1e4 } : {}; // Update 78: counted in the strict record when the rules said Back it
       const b = t.closest('[data-radd]'), model = b.dataset.radd === 'model'; // Update 88: Real bet (both books) or Model only (Model tracker)
       void info; /* Update 128 (owner, 30 Nov): ask for the stake actually placed (the suggested stake is filled in) */
-      askStake({ title: `${x.c.name}: ${x.c.def.label} ${x.side === 'under' ? 'under' : 'over'} ${r.L}`, sub: `At ${fmtOdds(D)}`, book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+      askStake({ title: `${x.c.name}: ${x.c.def.label} ${x.side === 'under' ? 'under' : 'over'} ${r.L}`, sub: `At ${fmtOdds(D)}`, warn: gapWarnTxt(r.p, D), book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
         const saved = logSingleNow(selFromCandidate(x.c, x.side, r), D, txt, a.gbp, model ? { ...extra, book: 'model' } : extra);
         b.textContent = saved ? `✓ ${model ? 'Model tracker' : 'Real bet'}: ${CUR()}${saved.stake.toFixed(2)} at ${fmtOdds(D)}` : 'Could not save'; b.disabled = !!saved;
         if (saved) { const cd = b.closest('.rcard'); if (cd) cd.querySelectorAll('[data-radd]').forEach(o => { if (o !== b) o.disabled = true; }); } if (saved && hooks.betlogRefresh) hooks.betlogRefresh(); }); return; }
@@ -10966,7 +10994,7 @@ __m['v-hitrates'] = (() => {
 // books set so it is priced near evens) or the highest line he is still hitting; football uses the book ladders (recplays FB_BOOK_LINES).
 // Filters are kept on this phone (localStorage).
 const { askStake } = __m['stakeask'];
-const { buildCandidates, evalAt, ladderName, BOOK_MIN_LINE_NBA } = __m['recplays'];
+const { buildCandidates, evalAt, ladderName, BOOK_MIN_LINE_NBA, gapWarnTxt } = __m['recplays'];
 const { fixtures } = __m['v-acca'];
 const { usAdapter } = __m['v-hiwi'];
 const { slipAddMany, slipRegister } = __m['accaslip'];
@@ -11141,7 +11169,7 @@ async function viewHitRates(root, sport) {
     const ad = e.target.closest('[data-hradd]'); if (ad && X) { const txt = ODDS.get(`${X.c.id}|${lineOf(X.c, X.fm)}`) || '', od = parseIn(txt), rL = repAt(X.c, X.fm, X.r); if (!od || !od.dec || !rL) return;
       const D = od.exact ?? od.dec, pb = sport === 'football' ? rL.p : blendP(rL.p, D), P = stakePlan({ ...rL.e, win: pb }, D, rL.conf), u = P ? P.final : 0, model = ad.dataset.hradd === 'model';
       /* Update 128: ask for the stake actually placed */
-      askStake({ title: `${X.c.name}: ${X.c.def.label} over ${rL.L}`, sub: `At ${fmtOdds(D)}`, book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
+      askStake({ title: `${X.c.name}: ${X.c.def.label} over ${rL.L}`, sub: `At ${fmtOdds(D)}`, warn: gapWarnTxt(rL.p, D), book: model ? 'model' : 'real', suggest: u > 0 ? u * RISK.unitGBP : 0 }).then(a => { if (!a) return;
         const saved = logSingleNow(selFromCandidate(X.c, 'over', rL), D, txt, a.gbp, model ? { book: 'model' } : {});
         ad.textContent = saved ? `✓ ${model ? 'Model tracker' : 'Real bet'}: ${CUR()}${saved.stake.toFixed(2)}` : 'Could not save'; if (saved) ad.parentElement.querySelectorAll('[data-hradd]').forEach(o => { o.disabled = true; }); }); return; }
     const s = e.target.closest('[data-hrslip]'); if (s) { const a = s.closest('[data-hrc]'), x = (out._rows || []).find(z => z.c.id === a.dataset.hrc && String(z.fm.L) === a.dataset.hrl); if (x) { const st = OPEN.get(keyOf(x.c, x.fm)), rr = st && st.L !== x.fm.L ? evalAt(x.c, st.L, 'over') : x.r; const n = rr ? slipAddMany([{ c: x.c, side: 'over', r: rr }]) : 0; s.textContent = n ? '✓ Added to the Acca slip' : '✓ Already in the Acca slip'; } } });
