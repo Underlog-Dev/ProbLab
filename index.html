@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="fa29d5d0587b">
+<meta name="proplab-build" content="2b939fcbc0fc">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1066,6 +1066,15 @@ button.pxv{border:0;cursor:pointer}
 .blevseg{display:flex;gap:4px;margin-top:8px;justify-content:center}
 .blevseg button{flex:1;padding:6px 4px;font-size:12px;font-weight:700;border:1px solid rgba(127,127,127,.5);border-radius:8px;background:transparent;color:inherit}
 .blevseg button[aria-pressed="true"]{background:#2f6fde;border-color:#2f6fde;color:#fff}
+/* Update 136: Simple mode (Hiwi's Section) */
+.easytog{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.easytog input{width:22px;height:22px;flex:none;margin-top:2px}
+.easytog span{display:flex;flex-direction:column;gap:2px}
+.easytog small{opacity:.75;font-size:12px}
+#recpg.easy .strictbox,#recpg.easy [data-keynote],#recpg.easy .recflt label:has([data-rf="minFairTxt"]),#recpg.easy .recflt label:has([data-rf="maxFairTxt"]),
+#recpg.easy .rev,#recpg.easy [data-radd],#recpg.easy .rtiles .rt:first-child,#recpg.easy .rtiles .rt:last-child,#recpg.easy .rstake{display:none!important}
+#recpg.easy .rtiles{grid-template-columns:1fr}
+#recpg.easy .unitchips{display:none!important}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -7065,6 +7074,62 @@ async function viewNbaFinder(root) {
 
 return { viewNbaFinder };
 })();
+__m['pxcalc'] = (() => {
+// Player Prop Explorer maths (Update 122, owner 28 Nov 2026). Pure functions, no page code, so they can be checked on their own.
+// The model probability is never changed here: these only turn it (unrounded) into a line choice, a minimum price and an EV figure.
+
+/** The line PropLab shows by default for a market: the line nearest his season average, where bookmakers usually set it
+ *  (the same rule the Strict filter uses). Yes/no markets use 0.5. Too few games = no line (the market is not shown).
+ *  this season: 6+ games; otherwise his last 20 games, at least 8 of them. Only lines the model has evaluated are used. */
+function explorerLine(c) {
+  if (!c || !c.def) return null;
+  if (c.def.binary) return 0.5;
+  const lines = (c.lines || []).filter(Number.isFinite); if (!lines.length) return null;
+  const cur = (c.rows || []).filter(q => q.season === c.cur && Number.isFinite(q.value));
+  const base = cur.length >= 6 ? cur : (c.rows || []).filter(q => Number.isFinite(q.value)).slice(0, 20);
+  if (base.length < (cur.length >= 6 ? 6 : 8)) return null;
+  const avg = base.reduce((t, q) => t + q.value, 0) / base.length, L0 = Math.floor(avg) + 0.5;
+  return lines.reduce((b, L) => (b == null || Math.abs(L - L0) < Math.abs(b - L0) ? L : b), null);
+}
+
+/** Lowest decimal price that gives at least the target EV: (1 + target) / p, always rounded UP to 2 decimals. */
+function minOdds(p, target) {
+  if (!(p > 0)) return null;
+  return Math.ceil(((1 + target) / p) * 100 - 1e-9) / 100;
+}
+
+/** EV % at a decimal price: (p x odds - 1) x 100, with the unrounded model probability. */
+const evPct = (p, dec) => (p * dec - 1) * 100;
+
+/** Verdict for a typed price: null when no price (never counted as negative EV). */
+function verdict(p, dec, target) {
+  if (!(dec > 1)) return null;
+  const ev = evPct(p, dec);
+  return { ev, yes: ev >= target * 100 - 1e-9 };
+}
+
+/** "8+" for over 7.5; "Yes" for yes/no markets. */
+const lineWord = (c, L) => (c.def.binary ? 'Yes' : `${Math.ceil(L)}+`);
+
+const EV_STEPS = [0, 0.025, 0.05, 0.075, 0.1, 0.15];
+const KEY = 'proplab.px.v1';
+const DEF = { mode: 'quick', target: 0.05, minP: '', minOdds: '', l5Min: '', l10Min: '', l20Min: '', h2hMin: '', onlyEV: false, sort: 'prob' };
+function pxPrefs() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch { return { ...DEF }; } }
+function savePxPrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* this visit only */ } }
+
+/** Sort the explorer list. ev / minOdds need the typed prices (via evOf); plays without a price go last for EV. */
+function sortPx(list, how, target, evOf, oddsOf) {
+  const a = list.slice();
+  /* highest odds first: the prices you typed, biggest first; then the rest by their min odds, biggest first */
+  if (how === 'odds') return a.sort((x, y) => { const ox = oddsOf ? oddsOf(x) : null, oy = oddsOf ? oddsOf(y) : null; if (ox && oy) return oy - ox; if (ox) return -1; if (oy) return 1; return minOdds(y.rep.p, target) - minOdds(x.rep.p, target); });
+  if (how === 'ev') return a.sort((x, y) => { const ex = evOf(x), ey = evOf(y); if (ex == null && ey == null) return y.rep.p - x.rep.p; if (ex == null) return 1; if (ey == null) return -1; return ey - ex; });
+  if (how === 'min') return a.sort((x, y) => minOdds(x.rep.p, target) - minOdds(y.rep.p, target));
+  if (how === 'conf') return a.sort((x, y) => (y.rep.conf.rank - x.rep.conf.rank) || (y.rep.p - x.rep.p));
+  return a.sort((x, y) => y.rep.p - x.rep.p);
+}
+
+return { explorerLine, minOdds, evPct, verdict, lineWord, EV_STEPS, pxPrefs, savePxPrefs, sortPx };
+})();
 __m['nflmatchups'] = (() => {
 // NFL matchup colours for Recommended Plays (owner, 2 Nov 2026: green / yellow matchup filters for NBA AND NFL). The NBA has nightly
 // defence-v-position ranks (nbamatchups.js); the NFL had none, so this works them out from the published game logs, the same way:
@@ -7110,6 +7175,7 @@ __m['recplays'] = (() => {
 // NFL player props, football team and match markets), works out the model probability at a range of sensible lines ONCE, and the page then
 // filters and ranks instantly. Probabilities come from the same functions as every card and Compare Price (valueev.cardEstimate: model v2
 // for NBA player props, the calibrated v1 estimate elsewhere), so a play shows the same figure everywhere. Nothing here invents odds.
+const { explorerLine } = __m['pxcalc'];
 const { nbaSeasonAvgMin } = __m['nbaprefs'];
 const { cardEstimate, loadCalib } = __m['valueev'];
 const { buildUsPlayerCard } = __m['uscards'];
@@ -7438,6 +7504,10 @@ const strictMinOdds = p => Math.max(STRICT.minOdds, Math.ceil(100 * (1 + STRICT.
  */
 function bestLine(c, side, o) {
   if (c.def.binary) { const r = evalAt(c, 0.5, side); return r && passes(r, o) ? r : null; }
+  /* Update 136 (owner, 7 Dec): each play starts at the line nearest his average (where bookmakers usually set it), not the hardest line that
+     still passes. With the filters blank the old rule picked silly lines (16+ match corners at 12%). Your filters then decide if it shows;
+     the - / + steppers still move it. Markets with too few games for an average fall back to the old rule. */
+  { const L0 = explorerLine(c); if (L0 != null) { const r = evalAt(c, L0, side); if (r) return passes(r, o) ? r : null; } }
   const L = side === 'under' ? c.lines.slice().reverse() : c.lines; // easiest first
   const up = r => r && r.p * 100 >= (o.minProb || 0) - 1e-9 && !(o.maxFair && r.fair > o.maxFair + 1e-9) && !(o.minHit && !(r.hr[o.hitWin || 'l10'].pct != null && r.hr[o.hitWin || 'l10'].pct >= o.minHit));
   let lo = 0, hi = L.length - 1, best = -1;
@@ -9279,7 +9349,10 @@ const NFL_SKIP = new Set(['k.fg', 'k.xp']);
 // Update 73 (owner): each day of plays folds; days start closed. The days you open stay open while you're on the page (and the day of a
 // bet you have just logged opens). Tests can open them all with window.__PL_OPEN_DAYS.
 const OPEN_DAYS = new Set(); const OPEN_ALL = typeof window !== 'undefined' && !!window.__PL_OPEN_DAYS;
-const gbp = x => `${x < 0 ? '−' : ''}${CUR()}${Math.abs(x).toFixed(2)}`, sgbp = x => `${x >= 0 ? '+' : '−'}${CUR()}${Math.abs(x).toFixed(2)}`; // Update 71: your currency symbol
+/* Update 135 (owner, 6 Dec): "Hide £" hides every stake, return, profit and unit amount on My Plays (for screenshots and screen recordings); odds, results and % stay. */
+const HIDEK = 'proplab.hidemoney.v1'; let HIDE = (() => { try { return localStorage.getItem(HIDEK) === '1'; } catch { return false; } })();
+const MASK = '•••';
+const gbp = x => (HIDE ? `${CUR()}${MASK}` : `${x < 0 ? '−' : ''}${CUR()}${Math.abs(x).toFixed(2)}`), sgbp = x => (HIDE ? `${x >= 0 ? '+' : '−'}${CUR()}${MASK}` : `${x >= 0 ? '+' : '−'}${CUR()}${Math.abs(x).toFixed(2)}`); // Update 71: your currency symbol
 const sideTxt = (b, def) => (b.scope === 'other' || b.key === 'g.win' ? '' : b.key === 'g.hcap' ? `${b.line > 0 ? '+' : ''}${b.line}`
   : def && def.binary || b.binary ? (b.side === 'under' ? 'No' : 'Yes') : `${b.side === 'under' ? 'Under' : 'Over'} ${b.line}`);
 /** NBA / NFL team and game markets (11 Nov 2026, owner): settled from the final score, overtime included. */
@@ -9394,10 +9467,11 @@ function strictRecord(list) {
     voids: s.filter(b => st(b) === 'void').length, staked, profit, roi: staked ? profit / staked : null, ev, evN: evs.length, edge: edges.length ? edges.reduce((t, v) => t + v, 0) / edges.length : null }; }
 /* Update 133 (owner, 6 Dec): acca EV = the legs' model probabilities multiplied x the acca price - 1 (void legs dropped, and their price
    with them). Not counted when any counted leg has no model %, or with a free bet / boost. Legs from one game are linked, so this is rougher. */
-const accaEvOf = b => { if (!isAcca(b) || promoOf(b).free || promoOf(b).boost) return null; const live = b.legs.filter(l => effOf(l) !== 'void'); if (!live.length) return null;
+const accaEvOf = b => { if (!isAcca(b)) return null; const live = b.legs.filter(l => effOf(l) !== 'void'); if (!live.length) return null;
   const ps = live.map(l => Number(l.p)); if (!ps.every(x => x > 0 && x < 1)) return null; const pAll = ps.reduce((t, x) => t * x, 1);
   const voids = live.length < b.legs.length, lo = live.map(l => Number(l.odds)); const price = !voids && Number(b.bookOdds) > 1 ? Number(b.bookOdds) : lo.every(x => x > 1) ? lo.reduce((t, x) => t * x, 1) : null;
-  return price ? b.stake * (pAll * price - 1) : null; };
+  if (!price) return null; const { free, boost } = promoOf(b); /* Update 134: free bets and boosts count too, the same way as singles */
+  return free || boost ? pAll * winIfWon(b.stake, free, boost, price) - (1 - pAll) * b.stake : b.stake * (pAll * price - 1); };
 const evOf = (b, withInplay = false) => { if (isAcca(b) || (isInplay(b) && !withInplay) || !(Number.isFinite(b.p) && b.p > 0)) return null; const { free, boost } = promoOf(b); if (!free && !boost) return b.stake * (b.p * b.odds + (b.push || 0) - 1);
   return b.p * winIfWon(b.stake, free, boost, b.odds) - (1 - b.p - (b.push || 0)) * b.stake; }; // Update 69: with a free bet / boost
 const stat = b => (isAcca(b) ? accaState(b).status : effOf(b) || 'pending');
@@ -9530,14 +9604,14 @@ function wireBetLog(root, sport) {
     const tile = (v, l, cls = '') => `<div class="tile bltile ${cls}"><b>${v}</b><span>${l}</span></div>`, roi = r => (r == null ? '–' : `${(r * 100).toFixed(1)}%`);
     const lgs = [...new Set(all0.flatMap(b => (isAcca(b) ? b.legs : [b]).filter(x => x.fx).map(x => x.fx.league)))];
     const S = T.singles, Ac = T.accas;
-    box.querySelector('#bltot').innerHTML = `<div class="unitrow"><h2 style="margin:0">Bet log</h2>${unitChip()}</div>
+    box.querySelector('#bltot').innerHTML = `<div class="unitrow"><h2 style="margin:0">Bet log</h2>${HIDE ? '' : unitChip()}<button type="button" class="chip blhide" data-blhide aria-pressed="${HIDE}">${HIDE ? '👁 Show £' : '🙈 Hide £'}</button></div>
       <div class="row" style="border:0;gap:6px;flex-wrap:wrap;margin:6px 0">
         <div class="seg" data-blview>${[['all', 'All plays'], ['single', 'Singles'], ['acca', 'Accas']].map(([v, l]) => `<button type="button" data-v="${v}" class="${F.view === v ? 'on' : ''}">${l}</button>`).join('')}</div>
         <select class="in" data-blsportf aria-label="Sport"><option value="">Every sport</option>${['football', 'nba', 'nfl'].map(s => `<option value="${s}"${F.sportF === s ? ' selected' : ''}>${SPORT_NAME[s]}</option>`).join('')}</select>
         ${lgs.length ? `<select class="in" data-blleague aria-label="League"><option value="">Every league</option>${lgs.map(l => `<option value="${esc(l)}"${F.league === l ? ' selected' : ''}>${esc(leagueName(l))}</option>`).join('')}</select>` : ''}
         ${seasons.length > 1 ? `<select class="in" data-blseason aria-label="Season"><option value="all">Every season</option>${seasons.map(k => { const [sp, se] = k.split('|'); return `<option value="${esc(k)}"${k === F.season ? ' selected' : ''}>${esc(`${SPORT_NAME[sp] || sp} ${seasonName(sp, se)}`)}</option>`; }).join('')}</select>` : ''}</div>
       <div class="tiles bltiles">${tile(gbp(T.staked), T.promoN ? 'Total staked (settled, your own money)' : 'Total staked (settled)')}${tile(sgbp(T.profit), `Profit / loss (settled bets only${T.open ? `; ${T.open} pending not counted` : ''})`, T.profit >= 0 ? 'pos' : 'neg')}${tile(roi(T.roi), 'Return on stakes')}${tile(`${T.won} / ${T.lost} / ${T.voids}`, 'Won / lost / void')}
-        ${tile(`${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (${EVM === 'all' ? `singles and accas with a fair price${T.accaN ? `; ${T.accaN} acca${T.accaN === 1 ? '' : 's'} counted (legs multiplied: rougher, more so for legs from one game)` : ''}${T.accaSkip ? `; ${T.accaSkip} acca${T.accaSkip === 1 ? '' : 's'} not counted (a leg with no model %, or a free bet / boost)` : ''}` : 'singles with a fair price'}${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVM === 'off' ? 'not counted' : 'counted, at the pre-game model %'}` : ''})<span class="blevseg" role="group" aria-label="What to count">${[['off', 'Off'], ['inplay', 'In-play'], ['all', 'All']].map(([v, l]) => `<button type="button" data-blevm="${v}" aria-pressed="${EVM === v}">${l}</button>`).join('')}</span>`, T.ev >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}</div>
+        ${tile(HIDE ? `${MASK}u` : `${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (${EVM === 'all' ? `singles and accas with a fair price${T.accaN ? `; ${T.accaN} acca${T.accaN === 1 ? '' : 's'} counted (legs multiplied: rougher, more so for legs from one game)` : ''}${T.accaSkip ? `; ${T.accaSkip} acca${T.accaSkip === 1 ? '' : 's'} not counted (a leg with no model %, e.g. a match winner or an Other leg)` : ''}` : 'singles with a fair price'}${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVM === 'off' ? 'not counted' : 'counted, at the pre-game model %'}` : ''})<span class="blevseg" role="group" aria-label="What to count">${[['off', 'Off'], ['inplay', 'In-play'], ['all', 'All']].map(([v, l]) => `<button type="button" data-blevm="${v}" aria-pressed="${EVM === v}">${l}</button>`).join('')}</span>`, T.ev >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}</div>
       ${F.view === 'all' && L.length ? `<div class="tblscroll"><table class="risktb bltypes"><tr><th></th><th title="won – lost – void">W–L–V</th><th>Pend.</th><th>Staked</th><th>P/L</th><th>ROI</th></tr>
         ${[['Singles', S], ['Accas', Ac], ['All', T]].map(([n, x]) => `<tr${n === 'All' ? ' class="bltot"' : ''}><th>${n} <span class="xs muted">(${x.n})</span></th><td>${x.won}–${x.lost}–${x.voids}</td><td>${x.open}</td><td>${gbp(x.staked)}</td><td class="${x.profit >= 0 ? 'hit' : 'miss'}">${sgbp(x.profit)}</td><td>${roi(x.roi)}</td></tr>`).join('')}</table></div>` : ''}
       ${T.pricedN ? `<p class="xs muted" style="margin:4px 0 0">EV+ singles: ${sgbp(T.plusProfit)} actual · EV− singles: ${sgbp(T.minusProfit)} actual. ${T.evRoi != null ? `Average edge: ${(T.evRoi * 100).toFixed(1)}% of stake.` : ''} Expected profit is what your prices were worth on average; the gap to actual profit is mostly luck over a short run.</p>` : ''}
@@ -9569,7 +9643,7 @@ function wireBetLog(root, sport) {
   // Update 68: things worth a second look, shown on the bet itself
   const disagree = x => x.result && x.result !== 'pending' && x.auto && SETTLED.has(x.auto.status) && x.auto.status !== x.result;
   const flags = (b, twins) => { const f = [];
-    if (b.stake > capGBP() + 1e-9) f.push(`over your ${RISK.cap.toFixed(2)}u cap: ${gbp(b.stake)} (cap ${gbp(capGBP())})`);
+    if (b.stake > capGBP() + 1e-9) f.push(`over your ${HIDE ? '' : `${RISK.cap.toFixed(2)}u `}cap: ${gbp(b.stake)} (cap ${gbp(capGBP())})`);
     if (isAcca(b) && twins && twins.get(accaSig(b.legs)) > 1) f.push('another acca you logged has exactly these legs: fine if it is a second bet (another bookmaker); if not, remove one, or it counts twice');
     for (const x of isAcca(b) ? b.legs : [b]) if (disagree(x)) f.push(`${isAcca(b) ? `${esc(x.name)}: ` : ''}PropLab's figures say <b>${esc(STATUS_LABEL[x.auto.status] || x.auto.status)}</b>${x.auto.why ? ` (${esc(x.auto.why)})` : ''}, you set <b>${esc(STATUS_LABEL[x.result] || x.result)}</b>: check your bookmaker`);
     if (isAcca(b) && b.result && b.result !== 'pending') { const auto = b.legs.every(l => l.auto && SETTLED.has(l.auto.status)) ? accaState({ ...b, result: '', legs: b.legs.map(l => ({ ...l, result: '' })) }).status : null;
@@ -9841,6 +9915,7 @@ function wireBetLog(root, sport) {
   onUnitChange(box, () => { drawTotals(); drawDraft(); drawForm(); });
   box.addEventListener('toggle', e => { const d = e.target.closest && e.target.matches('details[data-bldate]') ? e.target.dataset.bldate : null; if (d) { if (e.target.open) OPEN_DAYS.add(d); else OPEN_DAYS.delete(d); } }, true); // Update 71: your unit size / currency changed
   box.addEventListener('click', e => {
+    if (e.target.closest('[data-blhide]')) { HIDE = !HIDE; try { localStorage.setItem(HIDEK, HIDE ? '1' : '0'); } catch { /* this visit only */ } box.classList.toggle('blhidden', HIDE); drawTotals(); return; }
     { const m = e.target.closest('[data-blevm]'); if (m) { try { localStorage.setItem('proplab.evinplay.v1', m.dataset.blevm); } catch { /* this visit only */ } drawTotals(); return; } }
     { const t = e.target;
       if (t.matches('[data-inplay]')) { const c = t.closest('[data-ipctx]').dataset.ipctx;
@@ -10198,62 +10273,6 @@ const BEAR_ART = `<svg viewBox="0 0 120 120" width="96" height="96" role="img" a
 
 return { ICON, LOGO, BEAR_ICON, BEAR_ART };
 })();
-__m['pxcalc'] = (() => {
-// Player Prop Explorer maths (Update 122, owner 28 Nov 2026). Pure functions, no page code, so they can be checked on their own.
-// The model probability is never changed here: these only turn it (unrounded) into a line choice, a minimum price and an EV figure.
-
-/** The line PropLab shows by default for a market: the line nearest his season average, where bookmakers usually set it
- *  (the same rule the Strict filter uses). Yes/no markets use 0.5. Too few games = no line (the market is not shown).
- *  this season: 6+ games; otherwise his last 20 games, at least 8 of them. Only lines the model has evaluated are used. */
-function explorerLine(c) {
-  if (!c || !c.def) return null;
-  if (c.def.binary) return 0.5;
-  const lines = (c.lines || []).filter(Number.isFinite); if (!lines.length) return null;
-  const cur = (c.rows || []).filter(q => q.season === c.cur && Number.isFinite(q.value));
-  const base = cur.length >= 6 ? cur : (c.rows || []).filter(q => Number.isFinite(q.value)).slice(0, 20);
-  if (base.length < (cur.length >= 6 ? 6 : 8)) return null;
-  const avg = base.reduce((t, q) => t + q.value, 0) / base.length, L0 = Math.floor(avg) + 0.5;
-  return lines.reduce((b, L) => (b == null || Math.abs(L - L0) < Math.abs(b - L0) ? L : b), null);
-}
-
-/** Lowest decimal price that gives at least the target EV: (1 + target) / p, always rounded UP to 2 decimals. */
-function minOdds(p, target) {
-  if (!(p > 0)) return null;
-  return Math.ceil(((1 + target) / p) * 100 - 1e-9) / 100;
-}
-
-/** EV % at a decimal price: (p x odds - 1) x 100, with the unrounded model probability. */
-const evPct = (p, dec) => (p * dec - 1) * 100;
-
-/** Verdict for a typed price: null when no price (never counted as negative EV). */
-function verdict(p, dec, target) {
-  if (!(dec > 1)) return null;
-  const ev = evPct(p, dec);
-  return { ev, yes: ev >= target * 100 - 1e-9 };
-}
-
-/** "8+" for over 7.5; "Yes" for yes/no markets. */
-const lineWord = (c, L) => (c.def.binary ? 'Yes' : `${Math.ceil(L)}+`);
-
-const EV_STEPS = [0, 0.025, 0.05, 0.075, 0.1, 0.15];
-const KEY = 'proplab.px.v1';
-const DEF = { mode: 'quick', target: 0.05, minP: '', minOdds: '', l5Min: '', l10Min: '', l20Min: '', h2hMin: '', onlyEV: false, sort: 'prob' };
-function pxPrefs() { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || '{}') || {}) }; } catch { return { ...DEF }; } }
-function savePxPrefs(p) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* this visit only */ } }
-
-/** Sort the explorer list. ev / minOdds need the typed prices (via evOf); plays without a price go last for EV. */
-function sortPx(list, how, target, evOf, oddsOf) {
-  const a = list.slice();
-  /* highest odds first: the prices you typed, biggest first; then the rest by their min odds, biggest first */
-  if (how === 'odds') return a.sort((x, y) => { const ox = oddsOf ? oddsOf(x) : null, oy = oddsOf ? oddsOf(y) : null; if (ox && oy) return oy - ox; if (ox) return -1; if (oy) return 1; return minOdds(y.rep.p, target) - minOdds(x.rep.p, target); });
-  if (how === 'ev') return a.sort((x, y) => { const ex = evOf(x), ey = evOf(y); if (ex == null && ey == null) return y.rep.p - x.rep.p; if (ex == null) return 1; if (ey == null) return -1; return ey - ex; });
-  if (how === 'min') return a.sort((x, y) => minOdds(x.rep.p, target) - minOdds(y.rep.p, target));
-  if (how === 'conf') return a.sort((x, y) => (y.rep.conf.rank - x.rep.conf.rank) || (y.rep.p - x.rep.p));
-  return a.sort((x, y) => y.rep.p - x.rep.p);
-}
-
-return { explorerLine, minOdds, evPct, verdict, lineWord, EV_STEPS, pxPrefs, savePxPrefs, sortPx };
-})();
 __m['v-recommended'] = (() => {
 // Recommended Plays (owner request 2 Nov 2026; replaces Find Plays in NBA, NFL and football). 1. choose games; 2. set the minimum
 // model probability and the fair-odds range (more filters folded away); 3. PropLab evaluates every eligible market at a range of lines
@@ -10307,7 +10326,7 @@ const rankText = (c, r) => { const P = r.rankParts, f = x => `${Math.round(x * 1
     `Against ${c.opp || 'this opponent'} ${r.vsOpp.hit}/${r.vsOpp.n}, counted as ${f(P.opp)} x 10%`, `Matchup ${r.tier ? { g: 'easy', y: 'neutral', r: 'tough' }[r.tier] : 'not rated'}, counted as ${f(P.matchup)} x 10%`,
     r.conf.rank < 3 ? `${r.conf.label} evidence: less ${(3 - r.conf.rank) * 3}` : 'Strong evidence: nothing taken off', 'Small samples are pulled towards the model probability, so the "counted as" figures sit between the record and the model.', 'The rank score orders the plays; it is not a chance of winning.'].join('\n'); };
 const KEY = sport => `proplab.rec.v1.${sport}`;
-const DEF = { strict: false, value: false, starters: false, l5Min: '', l10Min: '', l20Min: '', h2hMin: '', mu: 'all', minProb: 60, minHit: 0, hitWin: 'season', minFairTxt: '', maxFairTxt: '', sides: 'over', minConf: 2, minSample: 0, venue: 'all', grps: [], mkOff: [], injOk: true, hideBlowout: true, minAvg: 0 };
+const DEF = { easy: false, strict: false, value: false, starters: false, l5Min: '', l10Min: '', l20Min: '', h2hMin: '', mu: 'all', minProb: 60, minHit: 0, hitWin: 'season', minFairTxt: '', maxFairTxt: '', sides: 'over', minConf: 2, minSample: 0, venue: 'all', grps: [], mkOff: [], injOk: true, hideBlowout: true, minAvg: 0 };
 // recommended settings (owner, 3 Nov): 60% minimum, fair odds from 1.30, hit rate over the season, Strong evidence (was Medium+ until 10 Nov), high blowout risk hidden.
 // Applied once to phones that already had filters saved (DEFV), and again whenever Reset to recommended settings is tapped.
 const STRICT_DEF = sport => sport !== 'football' && !(typeof window !== 'undefined' && window.__PL_NO_STRICT); // tests of the normal list set __PL_NO_STRICT
@@ -10401,11 +10420,13 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
         /* owner, 3 Nov (10:47): one section per competition, with a tick box; untick it and its games are hidden and left out */
         return leagueOrder(all, ukDay).map(l => { const fs = all.filter(f => f.league === l); return `<div class="agleague" data-fxsec="${esc(l)}"><div class="aghd agsub"><input type="checkbox" data-fxlg="${esc(l)}" aria-label="Select ${esc(leagueName(l))}" ${s.lg.has(l) ? '' : 'checked'}><button type="button" class="agtog" data-fxtog="${esc(l)}"><b>${esc(leagueName(l))}</b> <span class="xs muted" data-fxlgn></span><span class="agchev" aria-hidden="true">▾</span></button></div>${fs.map(fx1).join('')}</div>`; }).join('') || '<p class="small muted">No upcoming games published.</p>'; })() : days.map(([d, fs]) => `<div data-fxday><p class="xs muted" style="margin:8px 0 2px"><b>${esc(sport === 'football' ? fmtKick(fs[0]).split(' · ')[0] : `${fmtDay(d)} (US night)`)}</b></p>${fs.map(f => { const id = fxIdOf(sport, f), bo = sport !== 'football' ? blowoutOf(f, sport) : null;
         return `<label class="hcheck hfxrow" data-lg="${esc(f.league || '')}"><input type="checkbox" data-recfx value="${esc(id)}" ${s.fx.has(id) ? 'checked' : ''}><span><b>${esc(fmtKick(f).split(' · ')[1] || '')}</b> ${inPlay(f, sport) ? '<span class="inplay">IN PLAY</span> ' : ''}${esc(fxLabel(sport, f, A))}${sport === 'football' ? ` <span class="hfxlg">${esc(leagueName(f.league))}</span>` : ''}${bo ? ` <span class="bo bo-${bo.level.toLowerCase()}" title="${esc(bo.text)}">blowout risk: ${bo.level}</span>` : ''}</span></label>`; }).join('')}</div>`).join('') || '<p class="small muted">No upcoming games published.</p>'}</div></details>
+    <label class="card easytog" id="receasy"><input type="checkbox" data-reasy ${s.f.easy ? 'checked' : ''}> <span><b>Simple mode</b><small>Just find plays: hides the betting maths (EV filters, fair odds, odds boxes, logging bets). Lines start at each player's average.</small></span></label>
     <div class="card stack recflt" id="recflt"></div>
     <details class="card recadv recmk" id="recmk" ${s.mkOpen ? 'open' : ''}><summary><b>3. Markets</b> <span class="muted small" data-mkcount>(every market)</span></summary><div data-mkbody><p class="xs muted">The markets appear once your games are worked out.</p></div></details>
     <div id="recout" style="margin-top:12px"></div></div>`;
   const pg = root.querySelector('#recpg'), out = pg.querySelector('#recout');
   if (how.teams) pg.classList.add('pxmode');
+  if (s.f.easy) { pg.classList.add('easy'); s.f.strict = false; s.f.value = false; }
   const fxCount = () => { const el = pg.querySelector('[data-fxcount]'); if (el) el.textContent = `${s.fx.size} selected`; applyLg(); };
   // competitions first (football): only the chosen competitions' games are listed and used; none chosen = every competition
   const shownF = f => sport !== 'football' || !s.lg.has(f.league);
@@ -10818,6 +10839,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   pg.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-rstarters]')) { s.f.starters = t.checked; s.kept.clear(); s.shown = 30; save(sport, s); render(); return; } // Update 91
+    if (t.matches('[data-reasy]')) { s.f.easy = t.checked; if (t.checked) { s.f.strict = false; s.f.value = false; s.f.minFairTxt = ''; s.f.maxFairTxt = ''; } pg.classList.toggle('easy', t.checked); s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); render(); return; } /* Update 136 */
     if (t.matches('[data-rvalue]')) { s.f.value = t.checked; if (t.checked) s.f.strict = false; s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); render(); return; } // Update 89
     if (t.matches('[data-rstrict]')) { s.f.strict = t.checked; if (t.checked && s.f.value) { s.f.value = false; save(sport, s); drawFilters(); render(); return; } const b = t.closest('[data-strictbox]'); if (b) b.classList.toggle('on', t.checked); { const k = pg.querySelector('[data-keynote]'); if (k) k.innerHTML = t.checked ? '<b>Strict EV filter on:</b> the greyed-out filters are set by its rules; the bright ones still work.' : 'The recommended settings are already set, so you can leave everything as it is. If you\'d like to tailor the plays to your own style, the boxes <b>outlined in white</b> are the best ones to adjust.'; } s.kept.clear(); s.shown = 30; save(sport, s); render(); return; } // Update 77
     if (t.matches('[data-fxlg]')) { const l = t.dataset.fxlg; if (t.checked) { s.lg.delete(l); for (const f of all) if (f.league === l) s.fx.add(fxIdOf(sport, f)); } else { s.lg.add(l); for (const f of all) if (f.league === l) s.fx.delete(fxIdOf(sport, f)); }
@@ -10851,7 +10873,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const fa = t.closest('[data-fxall]'); if (fa) { const v = fa.dataset.fxall, vis = all.filter(shownF); s.fx.clear(); if (v === 'all') vis.forEach(f => s.fx.add(fxIdOf(sport, f))); if (v === 'today') { const d = vis.length ? ukDay(vis[0]) : null; vis.forEach(f => { if (ukDay(f) === d) s.fx.add(fxIdOf(sport, f)); }); }
       pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); s.fxTouched = true; s.kept.clear(); fxCount(); save(sport, s); run(); return; }
     const sg = t.closest('[data-rseg] button'); if (sg) { const k = sg.closest('[data-rseg]').dataset.rseg; s.f[k] = k === 'minConf' ? Number(sg.dataset.v) : sg.dataset.v; if (k === 'hitWin') { WINSEL.clear(); BOXSEL.clear(); } s.kept.clear(); save(sport, s); drawFilters(); render(); return; }
-    if (t.closest('[data-rreset]')) { WINSEL.clear(); BOXSEL.clear(); s.f = { ...DEF, ...RECO(sport), mkOff: [], q: '' }; s.sort = 'best'; s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); run(); return; }
+    if (t.closest('[data-rreset]')) { WINSEL.clear(); BOXSEL.clear(); s.f = { ...DEF, ...RECO(sport), mkOff: [], q: '', easy: !!s.f.easy }; if (s.f.easy) { s.f.strict = false; s.f.value = false; s.f.minFairTxt = ''; s.f.maxFairTxt = ''; } s.sort = 'best'; s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); run(); return; }
     if (t.closest('[data-mkall]')) { s.f.mkOff = []; s.kept.clear(); save(sport, s); render(); return; }
     if (t.closest('[data-mknone]')) { s.f.mkOff = [...pg.querySelectorAll('[data-mk]')].map(i => i.value); s.kept.clear(); save(sport, s); render(); return; }
     const mg = t.closest('[data-mkgrp]'); if (mg) { const ks = [...mg.closest('.mkgrp').querySelectorAll('[data-mk]')].map(i => i.value), off = new Set(s.f.mkOff), allOn = ks.every(k => !off.has(k)); ks.forEach(k => (allOn ? off.add(k) : off.delete(k))); s.f.mkOff = [...off]; s.kept.clear(); save(sport, s); render(); return; }
