@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="2b939fcbc0fc">
+<meta name="proplab-build" content="4d50ce842830">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1075,6 +1075,17 @@ button.pxv{border:0;cursor:pointer}
 #recpg.easy .rev,#recpg.easy [data-radd],#recpg.easy .rtiles .rt:first-child,#recpg.easy .rtiles .rt:last-child,#recpg.easy .rstake{display:none!important}
 #recpg.easy .rtiles{grid-template-columns:1fr}
 #recpg.easy .unitchips{display:none!important}
+
+/* Update 137: actual £ on the EV tile */
+.blevact{display:block;margin-top:8px;font-size:12px;line-height:1.35}
+.blevact b{display:block;font-size:20px}
+.blevact.pos b{color:#4cc38a}.blevact.neg b{color:#ff7b7b}
+
+/* Update 139: football match view groups */
+.pxgrp{margin:14px 0 6px;font-weight:800;font-size:15px;color:#9fc0ff}
+.pxgrpq{margin:0;padding:8px 10px;background:rgba(127,127,127,.18);border-top:1px solid rgba(127,127,127,.3)}
+.cbdbtn{display:block;width:100%;margin:8px 0;padding:10px;font-weight:700}
+.hcmpmodal [data-cbalt] button,.hcmpmodal [data-cbpersp] button{white-space:normal;overflow-wrap:anywhere}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -7123,6 +7134,8 @@ function sortPx(list, how, target, evOf, oddsOf) {
   /* highest odds first: the prices you typed, biggest first; then the rest by their min odds, biggest first */
   if (how === 'odds') return a.sort((x, y) => { const ox = oddsOf ? oddsOf(x) : null, oy = oddsOf ? oddsOf(y) : null; if (ox && oy) return oy - ox; if (ox) return -1; if (oy) return 1; return minOdds(y.rep.p, target) - minOdds(x.rep.p, target); });
   if (how === 'ev') return a.sort((x, y) => { const ex = evOf(x), ey = evOf(y); if (ex == null && ey == null) return y.rep.p - x.rep.p; if (ex == null) return 1; if (ey == null) return -1; return ey - ex; });
+  /* Update 139: football match view, the same market in the same place for home, away and match (Corners, then Shots ...) */
+  if (how === 'market') { const fam = x => String(x.c.def.key).split('.').pop(); return a.sort((x, y) => fam(x).localeCompare(fam(y)) || String(x.c.def.key).localeCompare(String(y.c.def.key))); }
   if (how === 'min') return a.sort((x, y) => minOdds(x.rep.p, target) - minOdds(y.rep.p, target));
   if (how === 'conf') return a.sort((x, y) => (y.rep.conf.rank - x.rep.conf.rank) || (y.rep.p - x.rep.p));
   return a.sort((x, y) => y.rep.p - x.rep.p);
@@ -9033,16 +9046,20 @@ const gidOf = (sport, g) => String(sport === 'football' ? `${g.league}|${g.date}
 /** The legs for one game: each player's most demanding bookmaker line at 65%+ (overs). */
 function legsOf(cands, sport) {
   const best = new Map();
-  for (const c of cands) { if (c.kind !== 'player' || c.def.binary || strictSkip(c)) continue;
+  const fbMatch = c => sport === 'football' && (c.kind === 'team' || c.kind === 'match'); /* Update 138: football match plays */
+  for (const c of cands) { if ((c.kind !== 'player' && !fbMatch(c)) || c.def.binary || (!fbMatch(c) && strictSkip(c))) continue;
     if (sport === 'nba' && !BB_LADDER_NBA[c.def.key]) continue;
     let top = null; for (const L of c.lines) { if (sport === 'nba' && !BB_LADDER_NBA[c.def.key].includes(L + 0.5)) continue; // his most demanding line still at 65%+
       const r = evalAt(c, L, 'over'); if (r && r.p >= BB.minP && r.conf && r.conf.rank >= 2) top = r; }
-    if (!top) continue; const k = c.pid ?? c.name, prev = best.get(k); if (!prev || top.rank > prev.r.rank) best.set(k, { c, r: top }); } // one leg per player: his best-ranked market
+    if (!top) continue; const k = fbMatch(c) ? c.id : (c.pid ?? c.name), prev = best.get(k); if (!prev || top.rank > prev.r.rank) best.set(k, { c, r: top }); } // one leg per player: his best-ranked market
   return [...best.values()].sort((a, b) => b.r.p - a.r.p);
 }
 /** Doubles and trebles of different players: { legs, p, fair } sorted by chance. */
+/* Update 138: two football legs on the same stat (e.g. Match Corners and Fiorentina Corners) move together, so they are never paired */
+const FAM = { fdrawn: 'fouls', fouls: 'fouls', htgoals: 'goals', goals: 'goals', btts: 'goals', yellows: 'cards', reds: 'cards', cards: 'cards', sot: 'shots', shots: 'shots', corners: 'corners' };
+const famOf = l => { if (!(l.c.sport === 'football' && l.c.kind !== 'player')) return null; const k = String(l.c.def.key).split('.').pop(); return FAM[k] || k; }; /* e.g. Fiorentina fouls = Cagliari fouls drawn; cards, yellows and reds together */
 function combosOf(legs, size) { const out = [], n = legs.length;
-  const add = a => { const p = a.reduce((t, l) => t * l.r.p, 1); out.push({ legs: a, p, fair: 1 / p }); };
+  const add = a => { const fams = a.map(famOf).filter(Boolean); if (new Set(fams).size < fams.length) return; const p = a.reduce((t, l) => t * l.r.p, 1); out.push({ legs: a, p, fair: 1 / p }); };
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { if (size === 2) add([legs[i], legs[j]]); else for (let k = j + 1; k < n; k++) add([legs[i], legs[j], legs[k]]); }
   return out.sort((a, b) => b.p - a.p); }
 
@@ -9487,7 +9504,7 @@ function totals(list, opts = {}) { const mode = opts.mode || (opts.inplay ? 'inp
   const pricedA = wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && accaEvOf(b) != null) : [], accaEv = pricedA.reduce((t, b) => t + accaEvOf(b), 0);
   const priced = singles.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && evOf(b, wi) != null), ev = priced.reduce((t, b) => t + evOf(b, wi), 0) + accaEv;
   const evPlus = priced.filter(b => evOf(b, wi) > 0);
-  return { ...all, singles: sg, accas: ac, ev, accaN: pricedA.length, accaSkip: wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void').length - pricedA.length : 0, luck: priced.reduce((t, b) => t + profitOf(b), 0) - ev, pricedN: priced.length + pricedA.length, evPlusN: evPlus.length,
+  return { ...all, singles: sg, accas: ac, ev, accaN: pricedA.length, accaSkip: wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void').length - pricedA.length : 0, actual: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0), luck: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0) - ev, pricedN: priced.length + pricedA.length, evPlusN: evPlus.length,
     evRoi: priced.length ? ev / priced.reduce((t, b) => t + b.stake, 0) : null, plusProfit: evPlus.reduce((t, b) => t + profitOf(b), 0), minusProfit: priced.filter(b => evOf(b, wi) <= 0).reduce((t, b) => t + profitOf(b), 0) };
 }
 
@@ -9611,7 +9628,8 @@ function wireBetLog(root, sport) {
         ${lgs.length ? `<select class="in" data-blleague aria-label="League"><option value="">Every league</option>${lgs.map(l => `<option value="${esc(l)}"${F.league === l ? ' selected' : ''}>${esc(leagueName(l))}</option>`).join('')}</select>` : ''}
         ${seasons.length > 1 ? `<select class="in" data-blseason aria-label="Season"><option value="all">Every season</option>${seasons.map(k => { const [sp, se] = k.split('|'); return `<option value="${esc(k)}"${k === F.season ? ' selected' : ''}>${esc(`${SPORT_NAME[sp] || sp} ${seasonName(sp, se)}`)}</option>`; }).join('')}</select>` : ''}</div>
       <div class="tiles bltiles">${tile(gbp(T.staked), T.promoN ? 'Total staked (settled, your own money)' : 'Total staked (settled)')}${tile(sgbp(T.profit), `Profit / loss (settled bets only${T.open ? `; ${T.open} pending not counted` : ''})`, T.profit >= 0 ? 'pos' : 'neg')}${tile(roi(T.roi), 'Return on stakes')}${tile(`${T.won} / ${T.lost} / ${T.voids}`, 'Won / lost / void')}
-        ${tile(HIDE ? `${MASK}u` : `${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (${EVM === 'all' ? `singles and accas with a fair price${T.accaN ? `; ${T.accaN} acca${T.accaN === 1 ? '' : 's'} counted (legs multiplied: rougher, more so for legs from one game)` : ''}${T.accaSkip ? `; ${T.accaSkip} acca${T.accaSkip === 1 ? '' : 's'} not counted (a leg with no model %, e.g. a match winner or an Other leg)` : ''}` : 'singles with a fair price'}${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVM === 'off' ? 'not counted' : 'counted, at the pre-game model %'}` : ''})<span class="blevseg" role="group" aria-label="What to count">${[['off', 'Off'], ['inplay', 'In-play'], ['all', 'All']].map(([v, l]) => `<button type="button" data-blevm="${v}" aria-pressed="${EVM === v}">${l}</button>`).join('')}</span>`, T.ev >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}</div>
+        ${tile(HIDE ? `${MASK}u` : `${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.actual) : '–', `Actually made on your EV bets (${EVM === 'all' ? 'singles and accas' : 'singles'} with a fair price${EVM === 'off' ? '' : ', in-play included'})${T.pricedN ? `: ${sgbp(T.luck)} ${T.luck >= 0 ? 'above' : 'below'} expected` : ''}`, T.actual >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}
+        ${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (${EVM === 'all' ? `singles and accas with a fair price${T.accaN ? `; ${T.accaN} acca${T.accaN === 1 ? '' : 's'} counted (legs multiplied: rougher, more so for legs from one game)` : ''}${T.accaSkip ? `; ${T.accaSkip} acca${T.accaSkip === 1 ? '' : 's'} not counted (a leg with no model %, e.g. a match winner or an Other leg)` : ''}` : 'singles with a fair price'}${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVM === 'off' ? 'not counted' : 'counted, at the pre-game model %'}` : ''})<span class="blevseg" role="group" aria-label="What to count">${[['off', 'Off'], ['inplay', 'In-play'], ['all', 'All']].map(([v, l]) => `<button type="button" data-blevm="${v}" aria-pressed="${EVM === v}">${l}</button>`).join('')}</span>`, T.ev >= 0 ? 'pos' : 'neg')}</div>
       ${F.view === 'all' && L.length ? `<div class="tblscroll"><table class="risktb bltypes"><tr><th></th><th title="won – lost – void">W–L–V</th><th>Pend.</th><th>Staked</th><th>P/L</th><th>ROI</th></tr>
         ${[['Singles', S], ['Accas', Ac], ['All', T]].map(([n, x]) => `<tr${n === 'All' ? ' class="bltot"' : ''}><th>${n} <span class="xs muted">(${x.n})</span></th><td>${x.won}–${x.lost}–${x.voids}</td><td>${x.open}</td><td>${gbp(x.staked)}</td><td class="${x.profit >= 0 ? 'hit' : 'miss'}">${sgbp(x.profit)}</td><td>${roi(x.roi)}</td></tr>`).join('')}</table></div>` : ''}
       ${T.pricedN ? `<p class="xs muted" style="margin:4px 0 0">EV+ singles: ${sgbp(T.plusProfit)} actual · EV− singles: ${sgbp(T.minusProfit)} actual. ${T.evRoi != null ? `Average edge: ${(T.evRoi * 100).toFixed(1)}% of stake.` : ''} Expected profit is what your prices were worth on average; the gap to actual profit is mostly luck over a short run.</p>` : ''}
@@ -10286,7 +10304,7 @@ const { muHtml } = __m['matchupui'];
 const { usAdapter } = __m['v-hiwi'];
 const { nba, loadNbaInjuries } = __m['nba-data'];
 const { nfl } = __m['nfl-data'];
-const { store, selectableFixtures, leagueName, leagueOrder } = __m['data'];
+const { store, selectableFixtures, leagueName, leagueOrder, teamSlugOf } = __m['data'];
 const { normTeam } = __m['teams'];
 const { fmtOdds, parseIn, oddsFmt, inputText, PLACEHOLDER } = __m['oddsfmt'];
 const { stakePlan, RISK, blendP } = __m['risk'];
@@ -10312,6 +10330,7 @@ const STARTER_MIN = 28, isStarter = c => { const m = c.card ? recentMinutes(c.ca
 const noPrice = (p, minOdds) => `<div class="sverdict pass" data-sverdict="pass" data-snoprice>✕ Pass at any price: the model says ${Math.round(p * 100)}%, but odds of ${fmtOdds(minOdds)} or longer mean ${Math.round(100 / minOdds)}% or less. Bookmakers are rarely that far out, so the model is probably too high here.</div>`;
 const { BEAR_ART } = __m['icons'];
 const { askStake } = __m['stakeask'];
+const { openDetail: cbOpenDetail, sample: cbSample } = __m['combinedcore'];
 const { explorerLine, minOdds, evPct, verdict, lineWord, EV_STEPS, pxPrefs, savePxPrefs, sortPx } = __m['pxcalc'];
 
 const RANK_TXT = ['Every eligible player (or team) and market in your games is priced by the model at a range of lines.',
@@ -10704,14 +10723,14 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const bo = sport !== 'football' ? blowoutOf(g, sport) : null;
     const lo = r.e && Number.isFinite(r.e.lo) ? r.e.lo : null, hi = r.e && Number.isFinite(r.e.hi) ? r.e.hi : null;
     return `<article class="rcard${x.keptOut ? ' rkept' : ''}" data-rid="${esc(id)}">
-      <header class="rch"><div class="rct">${c.kind === 'player' && !PX ? `<button type="button" class="rname pxname" data-rpx aria-label="See every market for ${esc(c.name)}">${esc(c.name)} <small>›</small></button>` : `<b class="rname">${esc(c.name)}</b>`} ${tag}${c.newTeam ? '<button type="button" class="newteam" data-info="newteam">NEW TEAM</button>' : ''}<div class="rmk">${esc(ladderName(c, r))}${c.def.binary ? '' : ''}</div>
+      <header class="rch"><div class="rct">${c.kind === 'player' && !PX ? `<button type="button" class="rname pxname" data-rpx aria-label="See every market for ${esc(c.name)}">${esc(c.name)} <small>›</small></button>` : (c.kind === 'team' || c.kind === 'match') && !PX ? `<button type="button" class="rname pxname" data-rpx aria-label="See every play for ${esc(c.f.home)} v ${esc(c.f.away)}: home, away and match">${esc(c.name)} <small>›</small></button>` : `<b class="rname">${esc(c.name)}</b>`} ${tag}${c.newTeam ? '<button type="button" class="newteam" data-info="newteam">NEW TEAM</button>' : ''}<div class="rmk">${esc(ladderName(c, r))}${c.def.binary ? '' : ''}</div>
         <div class="xs muted">${vs} · ${esc(fmtKick(g))}${bo ? ` · <button type="button" class="bo bo-${bo.level.toLowerCase()}" ${TIP(`Blowout risk: ${bo.level}`, bo.text)}>blowout risk: ${bo.level}</button>` : ''}</div></div>
         <button type="button" class="rprob" ${TIP(`Model probability ${(r.p * 100).toFixed(1)}%`, `PropLab's estimated chance that ${c.name} goes ${word} ${c.def.label.toLowerCase()}${lo != null ? ` (likely range ${(lo * 100).toFixed(0)}-${(hi * 100).toFixed(0)}%)` : ''}. It comes from his whole record (recent games count more${sport === 'nba' ? ', each game scaled to the minutes he is expected to play, plus teammates out and the matchup' : ''}) and is calibrated: in tests on a season it never saw, plays given about this figure hit about this often. It is not the hit rate, and it cannot know news after the data update.`)}><b>${(r.p * 100).toFixed(0)}%</b><small>model ⓘ</small></button></header>
       ${PX && x.pxOut ? '<p class="xs warn pxoutt" style="margin:4px 0">Below your filters: shown because you moved its line.</p>' : ''}${x.keptOut && !PX ? `<p class="xs warn" style="margin:4px 0">Outside your filters${String(s.f.q || '').trim() ? '' : ' (kept on screen because you changed this play)'}</p>` : ''}
       ${inPlay(g, sport) ? '<p class="xs warn" style="margin:4px 0" data-inplay><span class="inplay">IN PLAY</span> This game has started. The figures are the pre-game estimate: in-play prices move with the score, so the model probability and fair odds no longer describe an in-play bet, and nor does any price you type.</p>' : ''}
       <div class="rtiles"><button type="button" class="rt" ${TIP(`Fair odds ${fmtOdds(r.fair)}`, `Fair odds = 1 ÷ model probability: the price at which this play breaks even if the probability is right. A bookmaker price above it suggests value (type it below); below it, the bookmaker is charging more than the model thinks the bet is worth.`)}><small>Fair odds</small><b>${esc(fmtOdds(r.fair))}</b></button><button type="button" class="rt" data-info="conf" data-title="Evidence: ${r.conf.label}" data-text="${esc([EVID_INTRO, ...r.conf.why].join('\n'))}" aria-haspopup="dialog"><small>Evidence</small><b class="cf-${r.conf.level.toLowerCase()}">${r.conf.label}</b></button><button type="button" class="rt" data-info="rank" data-title="Rank score ${Math.round(r.rank * 100)} (not a probability)" data-text="${esc(rankText(c, r))}" aria-haspopup="dialog"><small>Rank score</small><b>${Math.round(r.rank * 100)}</b></button>${r.tier ? `<button type="button" class="rt" ${TIP(`Matchup: ${tierWord[r.tier]}`, sport === 'nba' ? 'From the chips below: what the opponent allows to his position (and pace). All green = easy, any red = tough, otherwise medium. The NBA matchup adjustment is part of the model probability (it was tested on 2025/26 games).' : 'What the opponent\'s defence allowed to his position this season (chip below). Experimental: colours and filters only.')}><small>Matchup</small><b class="mu-txt-${r.tier}">${tierWord[r.tier]}</b></button>` : ''}</div>
       <div class="rhits">${hit('season')}${hit('l5')}${hit('l10')}${hit('l20')}${hit('all')}${r.vsOpp && r.vsOpp.n && !c.def.binary ? `<button type="button" class="rh${won('opp')}"${wb('opp')}><b>${r.vsOpp.hit}/${r.vsOpp.n}</b><small>v ${esc(c.opp)}</small></button>` : r.vsOpp && r.vsOpp.n ? `<button type="button" class="rh" ${TIP(`Against ${c.opp}: ${r.vsOpp.hit} of ${r.vsOpp.n}`, `His last ${r.vsOpp.n} ${unitWord} against ${c.opp} (all seasons): ${word} in ${r.vsOpp.hit}. Few games: in the rank score this is pulled towards the model probability.`)}><b>${r.vsOpp.hit}/${r.vsOpp.n}</b><small>v ${esc(c.opp)}</small></button>` : ''}</div>
-      ${barsHtml(x)}
+      ${cbdBtn(x)}${barsHtml(x)}
       ${sport === 'nba' && c.card.mu ? `<div class="hmu">${muHtml(c.card, r.st)}</div>` : ''}${sport === 'nfl' ? nflMuHtml(c, r) : ''}
       <div class="rhides rhidesr"><button type="button" class="starbtn" data-rsave aria-label="Save this play for later">☆</button><button type="button" class="linkbtn xs rhide" data-rdrop aria-label="Remove this play only">✕ Remove play</button>${c.kind === 'player' ? `<button type="button" class="linkbtn xs rhide" data-rhide aria-label="Hide ${esc(c.name)} for this game">Not playing? Hide ${esc(c.name.split(' ').slice(-1)[0])}</button>` : ''}</div>
       <details class="rwhyd"><summary class="xs">Why this play</summary><p class="rwhy">${esc(r.why)}.${why.length ? ` ${esc(why.filter(w => !/ in \d+ of \d+ (games|matches) this season$/.test(w)).join(' · '))}.` : ''}</p></details>
@@ -10720,6 +10739,12 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       <div class="rbuy">${evHtml(x)}<button type="button" class="chip slipadd" data-rslip data-slipid="${esc(legId(c, x.side, r.L))}" aria-pressed="false">＋ Add to Acca</button><button type="button" class="chip" data-radd="model" data-rlogmodel title="Not betting it: track it for the model only">＋ Model only</button><button type="button" class="chip" data-radd="real" data-rlogreal title="Placed this bet? Type your odds, then tap: it goes straight into My Plays (Real bets and the Model tracker) at the stake shown">Log as a real bet</button></div>
       <div class="ralt" hidden></div></article>`;
   }
+  /* Update 139 (owner, 7 Dec): the old football Detailed analysis, back on Hiwi: home team bars, away team bars (the corresponding
+     statistic, e.g. shots faced, with a toggle to the same statistic) and head-to-head, at this card's line */
+  const cbdBtn = x => (sport === 'football' && x.c.x ? `<button type="button" class="chip cbdbtn" data-rcbd aria-label="Detailed analysis: home team, away team and head-to-head">Home · Away · H2H analysis ›</button>` : '');
+  const openCbd = x => { const z = x.c.x, per = '10';
+    const y = { ...z, L: x.rep.L, sd: x.side === 'under' ? 'under' : 'over', A: cbSample(z.sj.sel, z.lg, z.sj.dA, z.sj.vA, per), B: cbSample(z.sj.other, z.lg, z.sj.dB, z.sj.vB, per) };
+    cbOpenDetail(y, per, false, null); };
   const findX = el => { const id = el.closest('.rcard, [data-pxrow]').dataset.rid; return current.find(x => `${x.c.id}|${x.side}` === id); };
   // ---------------- Player Prop Explorer (Update 122, owner 28 Nov 2026) ----------------
   // Tap a player's name: every market PropLab can price for him in that game, each at one sensible line (nearest his season average,
@@ -10738,7 +10763,8 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     return v.yes ? `<button type="button" class="pxv pxyes" data-pxv="yes" data-pxadd data-pxevv="${v.ev.toFixed(2)}" aria-label="${lbl}: tap to add this play">${lbl} <span aria-hidden="true">＋</span></button>` : `<span class="pxv pxno" data-pxv="no" data-pxevv="${v.ev.toFixed(2)}">${lbl}</span>`; }
   const pxItems = () => { const seen = new Set(), outL = [];
     for (const list of s.cands.values()) for (const c of list) {
-      if (c.kind !== 'player' || String(c.pid) !== String(PX.pid) || String(c.fid) !== String(PX.fid) || seen.has(c.def.key)) continue; seen.add(c.def.key);
+      if (PX.fx) { if ((c.kind !== 'team' && c.kind !== 'match') || String(c.fid) !== String(PX.fid) || seen.has(c.id)) continue; seen.add(c.id); } /* Update 139: football match view */
+      else { if (c.kind !== 'player' || String(c.pid) !== String(PX.pid) || String(c.fid) !== String(PX.fid) || seen.has(c.def.key)) continue; seen.add(c.def.key); }
       const k = s.kept.get(c.id), L = k ? k.L : explorerLine(c); if (L == null) continue; const r = evalAt(c, L, 'over'); if (!r) continue;
       outL.push({ c, side: 'over', rep: r }); }
     return outL; };
@@ -10747,7 +10773,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   /* Update 127: Quick view rows open (▸) to the card's hit rates (season, last 5/10/20, all, v opponent) and bars, without leaving the table. */
   const PXOPEN = new Set();
   const pxExpHtml = x => { const t = document.createElement('div'); t.innerHTML = cardHtml(x); const card = t.firstElementChild, hits = card.querySelector('.rhits'), mu = card.querySelector('.hmu');
-    return `<div class="rcard pxexp" data-rid="${esc(`${x.c.id}|${x.side}`)}">${hits ? hits.outerHTML : ''}${barsHtml(x)}${mu ? mu.outerHTML : ''}${sport === 'nfl' ? nflMuHtml(x.c, x.rep) : ''}</div>`; };
+    return `<div class="rcard pxexp" data-rid="${esc(`${x.c.id}|${x.side}`)}">${hits ? hits.outerHTML : ''}${cbdBtn(x)}${barsHtml(x)}${mu ? mu.outerHTML : ''}${sport === 'nfl' ? nflMuHtml(x.c, x.rep) : ''}</div>`; };
   const pxPass = x => { const o = pxOddsFor(x), minP = PXP.minP === '' ? null : Number(PXP.minP), minO = PXP.minOdds === '' ? null : Number(PXP.minOdds);
       if (minP != null && x.rep.p * 100 < minP - 1e-9) return false;
       if (minO != null && (o.dec || minOdds(x.rep.p, PXP.target)) < minO - 1e-9) return false;
@@ -10764,14 +10790,15 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const pass = pxPass;
     items = items.filter(x => { const ok = pass(x); x.pxOut = !ok; return ok || s.kept.has(x.c.id); });
     if (keepOrder && current.length) { const at = new Map(current.map((x, i) => [x.c.id, i])); items.sort((a, b) => (at.has(a.c.id) ? at.get(a.c.id) : 1e9) - (at.has(b.c.id) ? at.get(b.c.id) : 1e9)); }
-    else items = sortPx(items, PXP.sort, PXP.target, pxEv, x => pxOddsFor(x).dec);
+    else items = sortPx(items, PX.fx ? (PXP.fxSort || 'market') : PXP.sort, PXP.target, pxEv, x => pxOddsFor(x).dec);
+    if (PX.fx) { const g = x => (x.c.kind === 'match' ? 2 : (x.c.team === PX.home || x.c.team === teamSlugOf(PX.home)) ? 0 : 1); items = [0, 1, 2].flatMap(k => items.filter(x => g(x) === k)); items.forEach(x => { x.pxg = g(x); }); }
     current = items;
     const custom = !EV_STEPS.some(t => Math.abs(t - PXP.target) < 1e-9);
     const head = `<div class="pxhead card"><button type="button" class="btn" data-pxback>‹ Back</button>
       <div class="pxtitle"><b>${esc(PX.name)}</b>${c0 ? `<div class="xs muted">${sport === 'football' ? `${esc(c0.f.home)} v ${esc(c0.f.away)}` : `${esc(c0.team)} ${c0.home ? 'v' : '@'} ${esc(c0.opp)}`} · ${esc(fmtKick(c0.f))}</div>` : ''}</div>
       <div class="pxseg" role="group" aria-label="View"><button type="button" data-pxmode="quick" aria-pressed="${PXP.mode === 'quick'}">Quick view</button><button type="button" data-pxmode="detailed" aria-pressed="${PXP.mode === 'detailed'}">Detailed view</button></div>
       <div class="pxctl"><span class="xs"><b>Minimum EV</b></span><div class="pxseg pxev" role="group">${EV_STEPS.map(t => `<button type="button" data-pxev="${t}" aria-pressed="${!custom && Math.abs(t - PXP.target) < 1e-9}">${pctT(t)}</button>`).join('')}<label class="pxcust${custom ? ' on' : ''}">Custom <input class="in" data-pxevc type="number" inputmode="decimal" step="0.5" min="0" value="${custom ? +(PXP.target * 100).toFixed(2) : ''}" placeholder="%" aria-label="Custom minimum EV %"></label></div></div>
-      <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[['prob', 'Highest model %'], ['odds', 'Highest odds first'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${PXP.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <div class="pxctl pxrow2"><label class="xs">Sort <select class="in" data-pxsort>${[...(PX.fx ? [['market', 'By market']] : []), ['prob', 'Highest model %'], ['odds', 'Highest odds first'], ['ev', 'Highest EV'], ['min', 'Lowest min odds'], ['conf', 'Highest confidence']].map(([v, l]) => `<option value="${v}"${(PX.fx ? (PXP.fxSort || 'market') : PXP.sort) === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label class="xs">Min model % <input class="in pxminp" data-pxminp type="number" inputmode="decimal" min="0" max="99" value="${esc(String(PXP.minP))}" placeholder="any"></label>
         <label class="xs">Min odds <input class="in pxminp pxmino" data-pxmino type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" value="${esc(String(PXP.minOddsTxt || PXP.minOdds))}" placeholder="any"></label>
         <span class="pxform xs"><b>Form minimums</b> ${[['l5', 'Last 5', 5], ['l10', 'Last 10', 10], ['l20', 'Last 20', 20]].map(([w, l, n]) => `<label>${l} <input class="in pxminp" data-pxform="${w}Min" type="number" inputmode="numeric" min="0" max="${n}" value="${esc(String(PXP[`${w}Min`] ?? ''))}" placeholder="–"></label>`).join('')}<label>H2H % <input class="in pxminp" data-pxform="h2hMin" type="number" inputmode="numeric" min="0" max="100" value="${esc(String(PXP.h2hMin ?? ''))}" placeholder="–"></label></span>
@@ -10779,10 +10806,10 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
         <button type="button" class="chip" data-pxclear>Clear all odds</button></div>
       <p class="xs muted pxnote">Model % is PropLab's estimate. A play is only called value once <b>you type a bookmaker price</b>: those prices are yours, not live odds. Min odds column = the lowest price that gives ${pctT(PXP.target)} EV. The Min odds box hides plays below it: your typed price if you have one, otherwise the min odds column.${PXP.onlyEV ? ' Plays with no price typed stay on the list.' : ''}</p></div>`;
     if (!items.length) { out.innerHTML = `${head}<div class="banner info"><b>No markets to show.</b> ${minP != null || minO != null || PXP.onlyEV || ['l5Min', 'l10Min', 'l20Min', 'h2hMin'].some(k => PXP[k] !== '' && PXP[k] != null) ? 'Your filters (Min model %, Min odds, form minimums or "Only plays that meet it") hide them all.' : 'PropLab has too few games for this player to price any market.'}</div>`; return; }
-    const body = PXP.mode === 'detailed' ? `<div id="rcards" class="pxcards">${items.map(cardHtml).join('')}</div>`
+    const body = PXP.mode === 'detailed' ? `<div id="rcards" class="pxcards">${items.map((x, i, arr) => (PX && PX.fx && (i === 0 || arr[i - 1].pxg !== x.pxg) ? `<div class="pxgrp">${esc([`${PX.home} (home)`, `${PX.away} (away)`, 'Match (both teams, H2H)'][x.pxg])}</div>` : '') + cardHtml(x)).join('')}</div>`
       : `<div class="pxtable" role="table" aria-label="Every market for ${esc(PX.name)}"><div class="pxtr pxth" role="row"><span role="columnheader" class="pxmk">Market</span><span role="columnheader" class="pxln">Line</span><span role="columnheader" class="pxp">Model</span><span role="columnheader" class="pxmo">Min odds</span><span role="columnheader" class="pxod">Your odds</span><span role="columnheader" class="pxval">Value</span></div>
-        ${items.map(x => { const o = pxOddsFor(x), id = `${x.c.id}|${x.side}`, mo = minOdds(x.rep.p, PXP.target);
-          return `<div class="pxtr${x.pxOut ? ' pxout' : ''}" role="row" data-pxrow data-rid="${esc(id)}"><span role="cell" class="pxmk"><button type="button" class="pxexpb" data-pxexp aria-expanded="${PXOPEN.has(id)}" aria-label="Show recent games for ${esc(x.c.def.label)}">${PXOPEN.has(id) ? '▾' : '▸'}</button>${esc(x.c.def.label)}<small class="pxconf c-${x.rep.conf.rank}">${esc(x.rep.conf.label)}</small>${x.pxOut ? '<small class="pxoutt">Below your filters</small>' : ''}</span>
+        ${items.map((x, i, arr) => { const o = pxOddsFor(x), id = `${x.c.id}|${x.side}`, mo = minOdds(x.rep.p, PXP.target);
+          return `${(PX && PX.fx && (i === 0 || arr[i - 1].pxg !== x.pxg) ? `<div class="pxgrp">${esc([`${PX.home} (home)`, `${PX.away} (away)`, 'Match (both teams, H2H)'][x.pxg])}</div>` : '')}<div class="pxtr${x.pxOut ? ' pxout' : ''}" role="row" data-pxrow data-rid="${esc(id)}"><span role="cell" class="pxmk"><button type="button" class="pxexpb" data-pxexp aria-expanded="${PXOPEN.has(id)}" aria-label="Show recent games for ${esc(x.c.def.label)}">${PXOPEN.has(id) ? '▾' : '▸'}</button>${esc(x.c.def.label)}<small class="pxconf c-${x.rep.conf.rank}">${esc(x.rep.conf.label)}</small>${x.pxOut ? '<small class="pxoutt">Below your filters</small>' : ''}</span>
             <span role="cell" class="pxln">${x.c.def.binary ? 'Yes' : `<button type="button" class="hstep" data-pxstep="-1" aria-label="Lower the ${esc(x.c.def.label)} line">−</button><b>${lineWord(x.c, x.rep.L)}</b><button type="button" class="hstep" data-pxstep="1" aria-label="Raise the ${esc(x.c.def.label)} line">+</button>`}</span>
             <span role="cell" class="pxp" data-pxp="${x.rep.p}">${(x.rep.p * 100).toFixed(1)}%</span><span role="cell" class="pxmo">${mo.toFixed(2)}</span>
             <span role="cell" class="pxod"><input class="in pxodds" data-pxodds type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="odds" value="${esc(o.txt)}" aria-label="Your bookmaker odds for ${esc(x.c.def.label)} ${lineWord(x.c, x.rep.L)}"></span>
@@ -10804,7 +10831,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const fids = new Set(scope()), want = [...s.cands.entries()].filter(([id]) => fids.has(id)).flatMap(([, l]) => l).filter(c => c.kind === 'player' && c.team);
     const teams = [...new Set(want.filter(c => norm(`${c.team} ${tName(c.team)}`).includes(q)).map(c => c.team))]; if (!teams.length) return '';
     return teams.map(t => `<div class="card pxteam" data-pxteam="${esc(t)}"><b>${esc(tName(t))}: ${sport === 'nba' ? `main players (${STARTER_MIN}+ min a game, last 10)` : 'players'}</b>${playersHtml(mainPlayers(t, null).filter(x => fids.has(x.c.fid) || fids.has(String(x.c.fid))))}</div>`).join(''); };
-  const openPX = c => { if (BR) pg.classList.add('pxmode'); PX = { pid: c.pid, fid: String(c.fid), name: c.name, y: window.scrollY, kept: new Map(s.kept) }; s.kept.clear(); pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); };
+  const openPX = c => { if (BR) pg.classList.add('pxmode'); const fx = c.kind === 'team' || c.kind === 'match'; PX = { pid: c.pid, fid: String(c.fid), name: fx ? `${c.f.home} v ${c.f.away}` : c.name, fx, home: fx ? c.f.home : null, away: fx ? c.f.away : null, y: window.scrollY, kept: new Map(s.kept) }; s.kept.clear(); pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); };
   const closePX = () => { const y = PX.y; s.kept = PX.kept; PX = null; if (!BR) pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); };
   pg.addEventListener('click', e => { if (!PX) return; const t = e.target;
     if (t.closest('[data-pxback]')) { closePX(); return; }
@@ -10822,7 +10849,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       const i = x.c.lines.indexOf(x.rep.L), j = i + Number(st.dataset.pxstep); if (i < 0 || j < 0 || j >= x.c.lines.length) return; const r = evalAt(x.c, x.c.lines[j], 'over'); if (!r) return;
       s.kept.set(x.c.id, { L: r.L, side: 'over' }); renderPX(true); return; } }, true);
   pg.addEventListener('change', e => { if (!PX) return; const t = e.target;
-    if (t.matches('[data-pxsort]')) { PXP.sort = t.value; savePxPrefs(PXP); renderPX(); }
+    if (t.matches('[data-pxsort]')) { if (PX.fx) PXP.fxSort = t.value; else PXP.sort = t.value; savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxonly]')) { PXP.onlyEV = t.checked; savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxform]')) { const k = t.dataset.pxform, v = t.value.trim(); PXP[k] = v === '' || !(Number(v) >= 0) ? '' : Number(v); savePxPrefs(PXP); renderPX(); }
     else if (t.matches('[data-pxmino]')) { /* Update 126: decimals or fractions (2.2, 6/5, evens) */ const od = t.value.trim() ? parseIn(t.value) : null, d = od && od.dec ? (od.exact ?? od.dec) : null; PXP.minOdds = d > 1 ? d : ''; PXP.minOddsTxt = d > 1 ? t.value.trim() : ''; savePxPrefs(PXP); renderPX(); }
@@ -10888,6 +10915,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     if (t.closest('[data-rslip]')) { const card0 = t.closest('.rcard'), x0 = card0 && findX(card0); if (x0) { slipToggle(x0.c, x0.side, x0.rep, s.odds.get(`${x0.c.id}|${x0.side}`) || ''); } return; }
     if (t.closest('[data-rmore]')) { s.shown += 30; render(true); return; }
     if (t.closest('[data-resort]')) { s.kept.clear(); render(); return; }
+    if (t.closest('[data-rcbd]')) { const x0 = findX(t.closest('[data-rcbd]')); if (x0) openCbd(x0); return; }
     const pn = t.closest('[data-rpx]'); if (pn) { const x0 = findX(pn); if (x0) openPX(x0.c); return; }
     if (t.closest('[data-brgo]')) { BR = { t: null, y: window.scrollY }; pg.classList.add('pxmode'); render(); window.scrollTo(0, 0); return; }
     if (t.closest('[data-brback]')) { if (BR.t) { BR.t = null; render(); window.scrollTo(0, 0); } else if (BR.tab) { location.hash = recTabHref('singles'); } else { const y = BR.y; BR = null; pg.classList.remove('pxmode'); render(true); requestAnimationFrame(() => window.scrollTo(0, y)); } return; }
@@ -10977,7 +11005,7 @@ function formAt(c, L, win) { const v = c.rows.map(q => q.value).filter(x => x !=
 /** The rows the tab shows: { c, fm, r } sorted, filtered by window, min hit rate and line mode. */
 function formRows(cands, o) {
   const out = [];
-  for (const c of cands) { if (c.kind !== 'player' || (o.mkOff && o.mkOff.has(c.def.key))) continue;
+  for (const c of cands) { if ((c.kind !== 'player' && !(c.sport === 'football' && (c.kind === 'team' || c.kind === 'match'))) || (o.mkOff && o.mkOff.has(c.def.key))) continue; /* Update 138: football team / match markets */
     if (o.q && !String(c.name).toLowerCase().includes(o.q)) continue;
     let fm = null;
     if (o.hide && o.hide.has(c.id)) continue;
@@ -11090,7 +11118,7 @@ async function viewHitRates(root, sport) {
     const fxs = fixtures(sport, Number(f.days));
     cands = await candsFor(sport, fxs, x => { const p = out.querySelector('[data-hrprog]'); if (p) p.textContent = `Loading players… ${Math.round(x * 100)}%`; });
     try { slipRegister(cands); } catch { /* slip not open */ }
-    const m = new Map(); for (const c of cands) if (c.kind === 'player' && !m.has(c.def.key)) m.set(c.def.key, c.def.label); mks = [...m];
+    const m = new Map(); for (const c of cands) if ((c.kind === 'player' || (c.sport === 'football' && (c.kind === 'team' || c.kind === 'match'))) && !m.has(c.def.key)) m.set(c.def.key, c.def.label); mks = [...m];
     if (!f._mkInit) { f.mkOff = [...new Set([...(f.mkOff || []), ...mks.filter(([k]) => RARE.has(k)).map(([k]) => k)])]; f._mkInit = true; save(); }
     drawF(); draw(); };
   pg.addEventListener('click', e => { const hd = e.target.closest('[data-hrhide]'); if (hd) { const a = hd.closest('[data-hrc]'); f.hide = [...new Set([...(f.hide || []), a.dataset.hrc])]; save(); drawF(); draw(); return; }
