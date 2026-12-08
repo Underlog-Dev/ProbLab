@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="774a592e18fe">
+<meta name="proplab-build" content="59738b60ef07">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1071,7 +1071,7 @@ button.pxv{border:0;cursor:pointer}
 .easytog input{width:22px;height:22px;flex:none;margin-top:2px}
 .easytog span{display:flex;flex-direction:column;gap:2px}
 .easytog small{opacity:.75;font-size:12px}
-#recpg.easy .strictbox,#recpg.easy [data-keynote],#recpg.easy .recflt label:has([data-rf="minFairTxt"]),#recpg.easy .recflt label:has([data-rf="maxFairTxt"]),
+#recpg.easy .strictbox,#recpg.easy [data-keynote],
 #recpg.easy .rev,#recpg.easy [data-radd],#recpg.easy .rtiles .rt:first-child,#recpg.easy .rtiles .rt:last-child,#recpg.easy .rstake{display:none!important}
 #recpg.easy .rtiles{grid-template-columns:1fr}
 #recpg.easy .unitchips{display:none!important}
@@ -1087,6 +1087,23 @@ button.pxv{border:0;cursor:pointer}
 .cbdbtn{display:block;width:100%;margin:8px 0;padding:10px;font-weight:700}
 .hcmpmodal [data-cbalt] button,.hcmpmodal [data-cbpersp] button{white-space:normal;overflow-wrap:anywhere}
 .stkwarn{margin:8px 0;padding:10px;border-radius:10px;background:rgba(240,170,60,.16);border:1px solid rgba(240,170,60,.6);color:#ffd28a;font-size:14px;line-height:1.35}
+
+/* Update 144: Simple mode keeps only games, markets, search, sort and min fair odds */
+#recpg.easy .recflt > :not(.ekeep),#recpg.easy .recflt .recrow > :not(.ekeep),#recpg.easy [data-rreset]{display:none!important}
+#recpg:not(.easy) .easyonly{display:none}
+.easyonly{margin:2px 0 6px;padding:8px 10px;border-radius:10px;background:rgba(120,170,255,.12)}
+/* Update 144: football game picker */
+.fxq{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+.fxqh{width:100%;margin:0 0 2px}
+.fxtip{width:100%;margin:4px 0 0}
+.fxwarn{color:#ffd28a}
+.fxtoday{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;font-weight:700;white-space:nowrap;padding:4px 8px;border:1px solid rgba(127,127,127,.4);border-radius:999px}
+.fxtoday input{width:18px;height:18px;margin:0}
+.fxtoday.none{opacity:.45;font-weight:400}
+.agleague.picked > .aghd b{color:#9fc0ff}
+.mkcore{padding:6px 8px;border-radius:10px;background:rgba(120,170,255,.10);border:1px solid rgba(120,170,255,.35)}
+.qstart ol{margin:6px 0 0;padding-left:20px}.qstart li{margin:3px 0}.qstart{border:1px solid rgba(120,170,255,.45)}
+.recsum{margin:-4px 0 8px}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -1173,7 +1190,7 @@ const FKEY = 'proplab.kelly.v1', UKEY = 'proplab.unitgbp.v1';
 const getUnitGbp = () => { try { const v = Number(localStorage.getItem(UKEY)); return v > 0 ? v : 10; } catch { return 10; } };
 const pnl = el => {
   const d = kellyDenom(), u = getUnitGbp(), open = el.dataset.open === '1';
-  el.innerHTML = `<button type="button" class="stk-tab" aria-expanded="${open}" aria-controls="stkpanel" aria-label="Kelly 1/${d}, £${u} a unit, EV warning above ${getEvWarn()}%. Tap to change"><span class="stk-w">Kelly </span>1/${d}<span class="stk-w"> · £${u} a unit</span> · ⚠${getEvWarn()}%</button>
+  el.innerHTML = `<button type="button" class="stk-tab" aria-expanded="${open}" aria-controls="stkpanel" aria-label="Kelly 1/${d}, £${u} a unit, EV warning above ${getEvWarn()}%. Tap to change"><span class="stk-w">Kelly </span>1/${d}<span class="stk-w"> · £${u} a unit · ⚠${getEvWarn()}%</span></button>
     <div class="stk-panel" id="stkpanel" ${open ? '' : 'hidden'}>
       <p class="stk-h">Kelly fraction</p>
       <div class="stk-seg">${KELLY_DENOMS.slice().reverse().map(n => `<button type="button" data-kd="${n}" class="${n === d ? 'on' : ''}" aria-pressed="${n === d}">1/${n}</button>`).join('')}</div>
@@ -9523,6 +9540,15 @@ const evOf = (b, withInplay = false) => { if (isAcca(b) || (isInplay(b) && !with
   return b.p * winIfWon(b.stake, free, boost, b.odds) - (1 - b.p - (b.push || 0)) * b.stake; }; // Update 69: with a free bet / boost
 const stat = b => (isAcca(b) ? accaState(b).status : effOf(b) || 'pending');
 /** Pure: totals. Each bet's stake is counted once (an acca once, not per leg). Void bets are left out of staked and profit. */
+/* Update 143 (owner, 8 Dec): "every play that won that had EV, the EV portion of profit added". For a winning EV+ bet, the EV portion is
+   what you won above what fair odds (the model's) would have paid on the same stake: e.g. £10 at 2.00 on a 60% play (fair 1.67) won £10,
+   fair odds would have paid £6.67, so £3.33 of it is EV. Losing bets are left out, so it can never be minus. */
+const evWinPart = (b, wi = false, wa = false) => { const st = stat(b); if (st !== 'won' && st !== 'halfwon') return null;
+  const ev = isAcca(b) ? (wa ? accaEvOf(b) : null) : evOf(b, wi); if (!(ev > 0)) return null;
+  let p, dec; if (isAcca(b)) { const live = b.legs.filter(l => effOf(l) !== 'void'); p = live.reduce((t, l) => t * Number(l.p), 1); dec = live.length === b.legs.length && Number(b.bookOdds) > 1 ? Number(b.bookOdds) : live.reduce((t, l) => t * Number(l.odds), 1); }
+  else { p = b.p; dec = b.odds; } const fair = (1 - (isAcca(b) ? 0 : (b.push || 0))) / p; if (!(fair > 1) || !(dec > 1)) return null;
+  const { free, boost } = promoOf(b), f = st === 'halfwon' ? 0.5 : 1, fairWin = winIfWon(b.stake, free, boost, fair) * f;
+  return Math.max(0, profitOf(b) - fairWin); };
 function totals(list, opts = {}) { const mode = opts.mode || (opts.inplay ? 'inplay' : 'off'), wi = mode !== 'off', wa = mode === 'all'; /* Update 132: include in-play bets in expected profit when asked */
   const part = L => { const s = L.filter(b => stat(b) !== 'pending' && stat(b) !== 'void'), staked = s.reduce((t, b) => t + b.stake, 0), profit = s.reduce((t, b) => t + profitOf(b), 0);
     return { n: L.length, won: L.filter(b => ['won', 'halfwon'].includes(stat(b))).length, lost: L.filter(b => ['lost', 'halflost'].includes(stat(b))).length, open: L.filter(b => stat(b) === 'pending').length,
@@ -9534,7 +9560,8 @@ function totals(list, opts = {}) { const mode = opts.mode || (opts.inplay ? 'inp
   const pricedA = wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && accaEvOf(b) != null) : [], accaEv = pricedA.reduce((t, b) => t + accaEvOf(b), 0);
   const priced = singles.filter(b => stat(b) !== 'pending' && stat(b) !== 'void' && evOf(b, wi) != null), ev = priced.reduce((t, b) => t + evOf(b, wi), 0) + accaEv;
   const evPlus = priced.filter(b => evOf(b, wi) > 0);
-  return { ...all, singles: sg, accas: ac, ev, accaN: pricedA.length, accaSkip: wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void').length - pricedA.length : 0, actual: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0), luck: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0) - ev, pricedN: priced.length + pricedA.length, evPlusN: evPlus.length,
+  const evW = list.map(b => [b, evWinPart(b, wi, wa)]).filter(x => x[1] != null);
+  return { ...all, singles: sg, accas: ac, ev, evWin: evW.reduce((t, x) => t + x[1], 0), evWinN: evW.length, accaN: pricedA.length, accaSkip: wa ? accas.filter(b => stat(b) !== 'pending' && stat(b) !== 'void').length - pricedA.length : 0, actual: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0), luck: priced.reduce((t, b) => t + profitOf(b), 0) + pricedA.reduce((t, b) => t + profitOf(b), 0) - ev, pricedN: priced.length + pricedA.length, evPlusN: evPlus.length,
     evRoi: priced.length ? ev / priced.reduce((t, b) => t + b.stake, 0) : null, plusProfit: evPlus.reduce((t, b) => t + profitOf(b), 0), minusProfit: priced.filter(b => evOf(b, wi) <= 0).reduce((t, b) => t + profitOf(b), 0) };
 }
 
@@ -9658,7 +9685,7 @@ function wireBetLog(root, sport) {
         ${lgs.length ? `<select class="in" data-blleague aria-label="League"><option value="">Every league</option>${lgs.map(l => `<option value="${esc(l)}"${F.league === l ? ' selected' : ''}>${esc(leagueName(l))}</option>`).join('')}</select>` : ''}
         ${seasons.length > 1 ? `<select class="in" data-blseason aria-label="Season"><option value="all">Every season</option>${seasons.map(k => { const [sp, se] = k.split('|'); return `<option value="${esc(k)}"${k === F.season ? ' selected' : ''}>${esc(`${SPORT_NAME[sp] || sp} ${seasonName(sp, se)}`)}</option>`; }).join('')}</select>` : ''}</div>
       <div class="tiles bltiles">${tile(gbp(T.staked), T.promoN ? 'Total staked (settled, your own money)' : 'Total staked (settled)')}${tile(sgbp(T.profit), `Profit / loss (settled bets only${T.open ? `; ${T.open} pending not counted` : ''})`, T.profit >= 0 ? 'pos' : 'neg')}${tile(roi(T.roi), 'Return on stakes')}${tile(`${T.won} / ${T.lost} / ${T.voids}`, 'Won / lost / void')}
-        ${tile(HIDE ? `${MASK}u` : `${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.pricedN ? sgbp(T.actual) : '–', `Actually made on your EV bets (${EVM === 'all' ? 'singles and accas' : 'singles'} with a fair price${EVM === 'off' ? '' : ', in-play included'})${T.pricedN ? `: ${sgbp(T.luck)} ${T.luck >= 0 ? 'above' : 'below'} expected` : ''}`, T.actual >= 0 ? 'pos' : 'neg')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}
+        ${tile(HIDE ? `${MASK}u` : `${T.openUnits.toFixed(2)}u`, T.open ? `Pending: ${T.open} bet${T.open === 1 ? '' : 's'} · ${gbp(T.openStake)} of your money placed${T.openFree ? ` + ${gbp(T.openFree)} free bet${T.openFree === 1 ? '' : 's'}` : ''} (each at the unit size it was logged at)` : 'Pending: nothing placed right now', T.open ? 'blopen' : '')}${tile(T.evWinN ? gbp(T.evWin) : '–', `EV won: the EV part of your profit on ${T.evWinN} winning EV+ bet${T.evWinN === 1 ? '' : 's'} (${EVM === 'all' ? 'singles and accas' : 'singles'}${EVM === 'off' ? '' : ', in-play included'}): what you won above what fair odds would have paid. Losing bets aren't counted, so it's never minus.`, T.evWinN ? 'pos' : '')}${tile(gbp(T.returned), 'Returned (incl. stakes)')}
         ${tile(T.pricedN ? sgbp(T.ev) : '–', `Expected profit from your edge (${EVM === 'all' ? `singles and accas with a fair price${T.accaN ? `; ${T.accaN} acca${T.accaN === 1 ? '' : 's'} counted (legs multiplied: rougher, more so for legs from one game)` : ''}${T.accaSkip ? `; ${T.accaSkip} acca${T.accaSkip === 1 ? '' : 's'} not counted (a leg with no model %, e.g. a match winner or an Other leg)` : ''}` : 'singles with a fair price'}${T.inplayN ? `; ${T.inplayN} in-play bet${T.inplayN === 1 ? '' : 's'} ${EVM === 'off' ? 'not counted' : 'counted, at the pre-game model %'}` : ''})<span class="blevseg" role="group" aria-label="What to count">${[['off', 'Off'], ['inplay', 'In-play'], ['all', 'All']].map(([v, l]) => `<button type="button" data-blevm="${v}" aria-pressed="${EVM === v}">${l}</button>`).join('')}</span>`, T.ev >= 0 ? 'pos' : 'neg')}</div>
       ${F.view === 'all' && L.length ? `<div class="tblscroll"><table class="risktb bltypes"><tr><th></th><th title="won – lost – void">W–L–V</th><th>Pend.</th><th>Staked</th><th>P/L</th><th>ROI</th></tr>
         ${[['Singles', S], ['Accas', Ac], ['All', T]].map(([n, x]) => `<tr${n === 'All' ? ' class="bltot"' : ''}><th>${n} <span class="xs muted">(${x.n})</span></th><td>${x.won}–${x.lost}–${x.voids}</td><td>${x.open}</td><td>${gbp(x.staked)}</td><td class="${x.profit >= 0 ? 'hit' : 'miss'}">${sgbp(x.profit)}</td><td>${roi(x.roi)}</td></tr>`).join('')}</table></div>` : ''}
@@ -10110,7 +10137,7 @@ function wireBetLog(root, sport) {
   hooks.betlogRefresh = () => settleAll().then(n => { if (n && box.isConnected) drawTotals(); });
 }
 
-return { loadLog, effOf, gkOf, accaUnits, legSig, accaSig, capGBP, accaState, boostOf, promoOf, promoProfit, profitOf, winIfWon, combinedOdds, isInplay, strictRecord, accaEvOf, evOf, totals, settleAll, priceAtGame, resultFrom, betLogHtml, wireBetLog };
+return { loadLog, effOf, gkOf, accaUnits, legSig, accaSig, capGBP, accaState, boostOf, promoOf, promoProfit, profitOf, winIfWon, combinedOdds, isInplay, strictRecord, accaEvOf, evOf, evWinPart, totals, settleAll, priceAtGame, resultFrom, betLogHtml, wireBetLog };
 })();
 __m['myplays'] = (() => {
 // My Plays (owner model audit, 2 Nov 2026): the plays you add from Compare Price, kept on this device, with the exposure limits the audit
@@ -10381,11 +10408,20 @@ const DEF = { easy: false, strict: false, value: false, starters: false, l5Min: 
 const STRICT_DEF = sport => sport !== 'football' && !(typeof window !== 'undefined' && window.__PL_NO_STRICT); // tests of the normal list set __PL_NO_STRICT
 const DEFV = 6, RECO = sport => ({ strict: STRICT_DEF(sport), minProb: 60, minFairTxt: inputText(1.3), hitWin: 'season', minConf: 3, hideBlowout: true, mu: sport === 'football' ? 'all' : 'gy', ...(sport === 'nba' ? { minAvg: 25 } : {}) }); // Update 73: NBA players averaging 25+ minutes this season // Green + yellow matchups (NBA / NFL: football plays have no matchup colour), sorted by Best overall
 // Update 73 (owner, 12 Nov 2026): a short step-by-step guide at the top instead of the paragraph of text. Closed until tapped.
+/* Update 144 (owner, 8 Dec: "Hiwi is struggling to understand how to filter things"): a 3-step quick start at the top, until she hides it */
+const QS_KEY = 'proplab.quickstart.off.v1';
+function quickStart(sport) { let off = false; try { off = localStorage.getItem(QS_KEY) === '1'; } catch { /* show it */ } if (off) return '';
+  return `<div class="card qstart" data-qstart><b>Quick start</b><ol>
+    <li><b>Games:</b> ${sport === 'football' ? 'tap <i>All today\'s games</i> (or tick just the leagues you want).' : 'tap <i>Today\'s games</i>.'}</li>
+    <li><b>Filters:</b> leave them as they are, they're already set. Tick <i>Simple mode</i> for the fewest boxes.</li>
+    <li><b>Plays:</b> scroll down. The best are at the top. ${sport === 'football' ? 'Tap a play\'s title to see every play for that match.' : 'Tap a player\'s name to see all his plays.'}</li></ol>
+    <p class="xs muted" style="margin:4px 0 0">Not sure what something means? Tap any ⓘ, or open <i>How to use this page</i> below.</p>
+    <button type="button" class="linkbtn xs" data-qsoff>Got it, hide this</button></div>`; }
 function howToHtml(sport, sportName) {
   const st = (n, t, b) => `<li><b>${t}</b><span>${b}</span></li>`;
   return `<details class="card howto" id="rechowto"><summary><b>How to use this page</b> <span class="xs muted">(step by step)</span></summary>
     <ol class="howsteps">
-      ${st(1, 'Pick your games', '<b>1. Games</b>: tick the games you want to bet on. <i>Today\'s games</i> is the quickest.')}
+      ${st(1, 'Pick your games', sport === 'football' ? '<b>1. Games</b>: tap <i>All today\'s games</i>, or tick a league (all its games) or its <i>Today</i> box (just today\'s). Tap a league\'s name to open it and tick single games. Untick anything you don\'t want.' : '<b>1. Games</b>: tick the games you want to bet on. <i>Today\'s games</i> is the quickest.')}
       ${st(2, 'Set your filters', `<b>2. Your filters</b>: the minimum chance (60%), the fair-odds range (from ${esc(fmtOdds(1.3))}, so no near-certain lines), Strong evidence${sport !== 'football' ? ', easy / OK matchups' : ''}${sport === 'nba' ? ' and players averaging 25+ minutes' : ''}. Loosen one to see more plays; <i>Reset to recommended settings</i> puts them back.`)}
       ${st(3, 'Choose your markets', '<b>3. Markets</b>: untick any market your bookmaker doesn\'t offer, so every play shown is one you can bet.')}
       ${st(4, 'Read a play', 'The big % is the model\'s chance it lands. <i>Fair odds</i> is the break-even price. <i>Evidence</i> is how much data it rests on. <i>Matchup</i> is how kind tonight\'s opponent is. Tap a hit-rate box (Season, Last 5...) to change the bar chart, and tap a bar for that game\'s box score.')}
@@ -10412,6 +10448,7 @@ function stateOf(sport) {
 }
 const save = (sport, s) => { try { localStorage.setItem(KEY(sport), JSON.stringify({ fx: [...s.fx], lgOff: [...(s.lg || [])], f: s.f, sort: s.sort, defv: DEFV })); } catch { /* this visit only */ } };
 const seg = (name, items, cur) => `<div class="seg wrap" data-rseg="${name}">${items.map(([v, l]) => `<button type="button" data-v="${esc(v)}" class="${String(v) === String(cur) ? 'on' : ''}" aria-pressed="${String(v) === String(cur)}">${esc(l)}</button>`).join('')}</div>`;
+const CORE_FB = ['m.goals', 't.goals', 'm.cards', 't.cards', 'm.btts', 'm.corners', 't.corners', 't.win', 'm.draw']; /* Update 144: the owner's core football markets */
 const GRPS = { nba: ['Core', 'Combined', 'Double & triple-double', 'First quarter'], nfl: null, football: ['Match', 'Team'] };
 const ukDay = g => koUK(g).ymd;
 const dayOfFor = sport => (sport === 'football' ? ukDay : nightOf); // US games belong to their US night (a 03:00 GMT tip is still that night's game)
@@ -10456,32 +10493,43 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   // default: today's games (UK), the first time
   for (const id of [...s.fx]) if (!byId.has(id)) s.fx.delete(id);
   // first selection: today's games; NFL (one game week at a time): every game in the next 7 days (owner, 3 Nov: one Thursday game alone often had no plays)
-  const firstPick = list => { if (sport === 'nfl' && list.length) { const t0 = Date.parse(list[0].ko_utc || 0) || Date.now(); return list.filter(f => (Date.parse(f.ko_utc || 0) || t0) < t0 + 7 * 864e5); } const d = list.length ? ukDay(list[0]) : null; return list.filter(f => ukDay(f) === d); };
+  const firstPick = list => { if (sport === 'nfl' && list.length) { const t0 = Date.parse(list[0].ko_utc || 0) || Date.now(); return list.filter(f => (Date.parse(f.ko_utc || 0) || t0) < t0 + 7 * 864e5); } const now = ukDay({ ko_utc: new Date().toISOString(), date: new Date().toISOString().slice(0, 10) }), tdy = sport === 'football' ? list.filter(f => ukDay(f) === now) : []; if (tdy.length) return tdy; const d = list.length ? ukDay(list[0]) : null; return list.filter(f => ukDay(f) === d); };
   if (!s.fx.size) for (const f of firstPick(all)) s.fx.add(fxIdOf(sport, f));
   const days = []; for (const f of all) { const d = ukDay(f); let e = days.find(x => x[0] === d); if (!e) days.push(e = [d, []]); e[1].push(f); }
   const sportName = { nba: 'NBA', nfl: 'NFL', football: 'football' }[sport];
+  /* Update 144 (owner, 8 Dec): "today" is today's date in the UK (not the first listed day) */
+  const todayYmd = ukDay({ ko_utc: new Date().toISOString(), date: new Date().toISOString().slice(0, 10) }), isToday = f => ukDay(f) === todayYmd;
+  if (sport === 'football') s.lg.clear(); /* Update 144: a league box only ticks or unticks its games; it never hides a league any more */
   root.innerHTML = `${recTabs(sport, how.teams ? 'teams' : 'singles')}<div id="recpg"><div class="hiwihead">${BEAR_ART}<div><h1 style="margin:0">Hiwi's Section</h1><p class="muted" style="margin:4px 0 0"><b>Recommended plays</b>, worked out by PropLab's model.</p></div></div>
-    ${howToHtml(sport, sportName)}
+    ${quickStart(sport)}${howToHtml(sport, sportName)}
     ${freshHtml(sport)}
     <details class="card recfx" id="recfx" ${s.fx.size ? '' : 'open'}><summary><b>1. Games</b> <span class="muted small" data-fxcount></span></summary><div class="row" style="border:0;padding:6px 0;gap:6px;flex-wrap:wrap">
-      <button type="button" class="chip" data-fxall="today">Today's games</button><button type="button" class="chip" data-fxall="all">Select all upcoming</button><button type="button" class="chip" data-fxall="none">Clear all</button></div>
+      ${sport === 'football' ? `<div class="fxq" data-fxqrow><p class="xs muted fxqh">Quick picks</p>
+        <button type="button" class="chip" data-fxq="today">All today's games</button><button type="button" class="chip" data-fxq="todaylg">Today's games in my ticked leagues</button><button type="button" class="chip" data-fxq="keeptoday">Keep only today's games</button>
+        <button type="button" class="chip" data-fxq="all">All available games</button><button type="button" class="chip" data-fxq="none">Clear all</button>
+        <p class="xs muted fxtip" data-fxmsg>Tick a league to pick all its games, or its <b>Today</b> box for just today's. Tap a league's name to open it and tick single games.</p></div>`
+      : `<button type="button" class="chip" data-fxall="today">Today's games</button><button type="button" class="chip" data-fxall="all">Select all upcoming</button><button type="button" class="chip" data-fxall="none">Clear all</button>`}</div>
       <div class="recfxlist">${sport === 'football' ? (() => { const fx1 = f => { const id = fxIdOf(sport, f); return `<label class="hcheck hfxrow" data-lg="${esc(f.league || '')}"><input type="checkbox" data-recfx value="${esc(id)}" ${s.fx.has(id) ? 'checked' : ''}><span><b>${esc(fmtKick(f))}</b> ${inPlay(f, sport) ? '<span class="inplay">IN PLAY</span> ' : ''}${esc(fxLabel(sport, f, A))}</span></label>`; };
         /* owner, 3 Nov (10:47): one section per competition, with a tick box; untick it and its games are hidden and left out */
-        return leagueOrder(all, ukDay).map(l => { const fs = all.filter(f => f.league === l); return `<div class="agleague" data-fxsec="${esc(l)}"><div class="aghd agsub"><input type="checkbox" data-fxlg="${esc(l)}" aria-label="Select ${esc(leagueName(l))}" ${s.lg.has(l) ? '' : 'checked'}><button type="button" class="agtog" data-fxtog="${esc(l)}"><b>${esc(leagueName(l))}</b> <span class="xs muted" data-fxlgn></span><span class="agchev" aria-hidden="true">▾</span></button></div>${fs.map(fx1).join('')}</div>`; }).join('') || '<p class="small muted">No upcoming games published.</p>'; })() : days.map(([d, fs]) => `<div data-fxday><p class="xs muted" style="margin:8px 0 2px"><b>${esc(sport === 'football' ? fmtKick(fs[0]).split(' · ')[0] : `${fmtDay(d)} (US night)`)}</b></p>${fs.map(f => { const id = fxIdOf(sport, f), bo = sport !== 'football' ? blowoutOf(f, sport) : null;
+        return leagueOrder(all, ukDay).map(l => { const fs = all.filter(f => f.league === l), nt = fs.filter(isToday).length; return `<div class="agleague" data-fxsec="${esc(l)}"><div class="aghd agsub"><input type="checkbox" data-fxlg="${esc(l)}" aria-label="All ${esc(leagueName(l))} games"><button type="button" class="agtog" data-fxtog="${esc(l)}"><b>${esc(leagueName(l))}</b> <span class="xs muted" data-fxlgn></span><span class="agchev" aria-hidden="true">▾</span></button><label class="fxtoday${nt ? '' : ' none'}"><input type="checkbox" data-fxlgt="${esc(l)}" ${nt ? '' : 'disabled'} aria-label="Today's ${esc(leagueName(l))} games">${nt ? `Today (${nt})` : 'None today'}</label></div>${fs.map(fx1).join('')}</div>`; }).join('') || '<p class="small muted">No upcoming games published.</p>'; })() : days.map(([d, fs]) => `<div data-fxday><p class="xs muted" style="margin:8px 0 2px"><b>${esc(sport === 'football' ? fmtKick(fs[0]).split(' · ')[0] : `${fmtDay(d)} (US night)`)}</b></p>${fs.map(f => { const id = fxIdOf(sport, f), bo = sport !== 'football' ? blowoutOf(f, sport) : null;
         return `<label class="hcheck hfxrow" data-lg="${esc(f.league || '')}"><input type="checkbox" data-recfx value="${esc(id)}" ${s.fx.has(id) ? 'checked' : ''}><span><b>${esc(fmtKick(f).split(' · ')[1] || '')}</b> ${inPlay(f, sport) ? '<span class="inplay">IN PLAY</span> ' : ''}${esc(fxLabel(sport, f, A))}${sport === 'football' ? ` <span class="hfxlg">${esc(leagueName(f.league))}</span>` : ''}${bo ? ` <span class="bo bo-${bo.level.toLowerCase()}" title="${esc(bo.text)}">blowout risk: ${bo.level}</span>` : ''}</span></label>`; }).join('')}</div>`).join('') || '<p class="small muted">No upcoming games published.</p>'}</div></details>
-    <label class="card easytog" id="receasy"><input type="checkbox" data-reasy ${s.f.easy ? 'checked' : ''}> <span><b>Simple mode</b><small>Just find plays: hides the betting maths (EV filters, fair odds, odds boxes, logging bets). Lines start at each player's average.</small></span></label>
+    <label class="card easytog" id="receasy"><input type="checkbox" data-reasy ${s.f.easy ? 'checked' : ''}> <span><b>Simple mode</b><small>The easy way in: shows only the games, the markets, a search box, how the plays are sorted and the lowest odds you'd take. Hides the betting maths (EV filters, odds boxes, logging bets). Lines start at each average.</small></span></label>
     <div class="card stack recflt" id="recflt"></div>
     <details class="card recadv recmk" id="recmk" ${s.mkOpen ? 'open' : ''}><summary><b>3. Markets</b> <span class="muted small" data-mkcount>(every market)</span></summary><div data-mkbody><p class="xs muted">The markets appear once your games are worked out.</p></div></details>
     <div id="recout" style="margin-top:12px"></div></div>`;
   const pg = root.querySelector('#recpg'), out = pg.querySelector('#recout');
   if (how.teams) pg.classList.add('pxmode');
   if (s.f.easy) { pg.classList.add('easy'); s.f.strict = false; s.f.value = false; }
+  const fxMsg = m => { const el = pg.querySelector('[data-fxmsg]'); if (!el) return; if (!el.dataset.tip) el.dataset.tip = el.innerHTML; el.innerHTML = m ? `<b class="fxwarn">${esc(m)}</b>` : el.dataset.tip; };
   const fxCount = () => { const el = pg.querySelector('[data-fxcount]'); if (el) el.textContent = `${s.fx.size} selected`; applyLg(); };
   // competitions first (football): only the chosen competitions' games are listed and used; none chosen = every competition
   const shownF = f => sport !== 'football' || !s.lg.has(f.league);
   if (sport === 'football') s.lgCol = new Set(all.map(f => f.league)); /* owner, 3 Nov (14:10): every competition starts closed; tap its title to open it */
-  const applyLg = () => { if (sport !== 'football') return; pg.querySelectorAll('[data-fxsec]').forEach(sec => { const l = sec.dataset.fxsec, off = s.lg.has(l), rows = [...sec.querySelectorAll('.hfxrow')], n = rows.filter(r => r.querySelector('input').checked).length;
-    const col = (s.lgCol || new Set()).has(l); rows.forEach(r => { r.hidden = off || col; }); const ch = sec.querySelector('.agchev'); if (ch) ch.textContent = off || col ? '▸' : '▾'; const tb = sec.querySelector('[data-fxtog]'); if (tb) tb.setAttribute('aria-expanded', String(!off && !col)); const cb = sec.querySelector('[data-fxlg]'); cb.checked = !off && n > 0; cb.indeterminate = !off && n > 0 && n < rows.length; const t = sec.querySelector('[data-fxlgn]'); if (t) t.textContent = off ? `${rows.length} game${rows.length === 1 ? '' : 's'} hidden` : `${n} of ${rows.length}`; }); };
+  const applyLg = () => { if (sport !== 'football') return; pg.querySelectorAll('[data-fxsec]').forEach(sec => { const l = sec.dataset.fxsec, rows = [...sec.querySelectorAll('.hfxrow')], n = rows.filter(r => r.querySelector('input').checked).length;
+    const col = (s.lgCol || new Set()).has(l); rows.forEach(r => { r.hidden = col; }); const ch = sec.querySelector('.agchev'); if (ch) ch.textContent = col ? '▸' : '▾'; const tb = sec.querySelector('[data-fxtog]'); if (tb) tb.setAttribute('aria-expanded', String(!col));
+    const cb = sec.querySelector('[data-fxlg]'); cb.checked = n > 0 && n === rows.length; cb.indeterminate = n > 0 && n < rows.length; sec.classList.toggle('picked', n > 0);
+    const tids = all.filter(f => f.league === l && isToday(f)).map(f => fxIdOf(sport, f)), tc = sec.querySelector('[data-fxlgt]'); if (tc) { const k = tids.filter(id => s.fx.has(id)).length; tc.checked = tids.length > 0 && k === tids.length; tc.indeterminate = k > 0 && k < tids.length; }
+    const t = sec.querySelector('[data-fxlgn]'); if (t) t.textContent = `${n} of ${rows.length}`; }); };
 
   for (const f of all) if (!shownF(f)) s.fx.delete(fxIdOf(sport, f));
   if (!s.fx.size) { for (const f of firstPick(all.filter(shownF))) s.fx.add(fxIdOf(sport, f)); pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); }
@@ -10490,7 +10538,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   const opts = () => ({ ...s.f, sides: s.f.sides === 'both' ? ['over', 'under'] : [s.f.sides], minFair: fair(s.f.minFairTxt), maxFair: fair(s.f.maxFairTxt), grps: new Set(s.f.grps) });
   const drawFilters = () => {
     const f = s.f, grps = GRPS[sport], y = scrollY;
-    pg.querySelector('#recflt').innerHTML = `<div class="row" style="border:0;padding:0;justify-content:space-between;align-items:center;gap:8px"><b>2. Your filters</b><button type="button" class="chip" data-rreset>Reset to recommended settings</button></div>
+    pg.querySelector('#recflt').innerHTML = `<div class="row ekeep" style="border:0;padding:0;justify-content:space-between;align-items:center;gap:8px"><b>2. Your filters</b><button type="button" class="chip" data-rreset>Reset to recommended settings</button></div>
       ${s.f.strict ? `<p class="small keynote" data-keynote data-keystrict><b>Strict EV filter on:</b> the greyed-out filters are set by its rules; the bright ones still work.</p>` : `<p class="small keynote" data-keynote>The recommended settings are already set, so you can leave everything as it is. If you'd like to tailor the plays to your own style, the boxes <b>outlined in white</b> are the best ones to adjust.</p>`}<div class="strictbox${s.f.strict ? ' on' : ''}" data-strictbox><label class="hcheck strictlbl"><input type="checkbox" data-rstrict ${s.f.strict ? 'checked' : ''}> <b>Strict EV filter</b></label><p class="xs muted" style="margin:2px 0 0">Shows only the plays that meet our betting rules, and tells you <b>Back it</b> or <b>Pass</b> when you type your odds.</p><p class="xs" style="margin:4px 0 0" data-strictnote>Once it's on, some filters are restricted: minimum probability, fair-odds range, hit rate, evidence, matchup, injury and blowout settings are set by the rules and greyed out. Your games, side, markets, minimum minutes, games behind it, home / away and sort still work as normal.</p>
         <details class="xs"><summary>The rules</summary><ol class="strictrules">
           <li>The usual bookmaker line: the one nearest his season average (so it's priced near evens), and the model gives it ${Math.round(STRICT.minP * 100)}%+.</li>
@@ -10510,14 +10558,15 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
           <li>Type your odds: <b>Back it</b> at ${VALUE.minOdds.toFixed(2)}–${VALUE.maxOdds.toFixed(2)} when the model is ${Math.round(VALUE.edge * 100)}+ points above the chance your odds imply. EV over +${Math.round(VALUE.evCheck * 100)}%: check the news, then half stake.</li>
 </ol></details></div>
       ${sport === 'nba' ? `<label class="hcheck startchk" style="margin:8px 0 2px"><input type="checkbox" data-rstarters ${s.f.starters ? 'checked' : ''}> <b>Starters only</b> <span class="xs muted">(${STARTER_MIN}+ minutes a game over his last 10; works with Strict and Value)</span></label>` : ''}
-      <div class="field recsearch"><span>Player or team</span><div class="recsbox"><input class="in" type="search" data-rf="q" placeholder="Start typing a name" value="${esc(f.q || '')}" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recsug">${f.q ? '<button type="button" class="recsx" data-rqclear aria-label="Clear the search">✕</button>' : ''}<div class="recsug" id="recsug" role="listbox" hidden></div></div><span class="xs muted">Searches every listed game, not only the ones ticked above.</span></div>
-      <div class="recrow"><label class="field keyf sovr"><span>Minimum model probability</span><span class="recpct"><input class="in" type="number" inputmode="numeric" min="0" max="100" step="1" data-rf="minProb" value="${f.minProb}"> %</span></label>
-        <label class="field keyf sovr"><span>Min fair odds</span><input class="in" data-rf="minFairTxt" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 1.50 or 1/2" value="${esc(f.minFairTxt)}"></label>
+      <p class="xs muted ekeep easyonly">Simple mode: search a player or team, choose how the plays are sorted, and (if you like) the lowest odds you'd take. Everything else is worked out for you. Untick Simple mode for every filter.</p>
+      <div class="field recsearch ekeep"><span>Player or team</span><div class="recsbox"><input class="in" type="search" data-rf="q" placeholder="Start typing a name" value="${esc(f.q || '')}" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="recsug">${f.q ? '<button type="button" class="recsx" data-rqclear aria-label="Clear the search">✕</button>' : ''}<div class="recsug" id="recsug" role="listbox" hidden></div></div><span class="xs muted">Searches every listed game, not only the ones ticked above.</span></div>
+      <div class="recrow ekeep"><label class="field keyf sovr"><span>Minimum model probability</span><span class="recpct"><input class="in" type="number" inputmode="numeric" min="0" max="100" step="1" data-rf="minProb" value="${f.minProb}"> %</span></label>
+        <label class="field keyf sovr ekeep" title="Only plays the model prices at these odds or longer"><span>Min fair odds</span><input class="in" data-rf="minFairTxt" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 1.50 or 1/2" value="${esc(f.minFairTxt)}"></label>
         <label class="field sovr"><span>Max fair odds</span><input class="in" data-rf="maxFairTxt" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="e.g. 3.00 or 2/1" value="${esc(f.maxFairTxt)}"></label></div>
-      <div class="recrow"><div class="field"><span class="xs muted">Side</span>${seg('sides', [['over', 'Over / Yes'], ['under', 'Under / No'], ['both', 'Both']], f.sides)}</div>
+      <div class="recrow ekeep"><div class="field"><span class="xs muted">Side</span>${seg('sides', [['over', 'Over / Yes'], ['under', 'Under / No'], ['both', 'Both']], f.sides)}</div>
         ${sport === 'football' ? '' : `<div class="field keyf sovr"><span class="xs muted">Matchup</span>${seg('mu', [['all', 'Any'], ['gy', 'Green + yellow'], ['g', 'Green only']], f.mu || 'all')}</div>`}
-        <div class="field"><span class="xs muted">Sort</span><select class="in" data-rsort>${SORTS.map(([v, l]) => `<option value="${v}" ${s.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
-      <details class="recadv" ${s.adv ? 'open' : ''}><summary class="small"><b>More filters</b></summary>
+        <div class="field ekeep"><span class="xs muted">Sort</span><select class="in" data-rsort>${SORTS.map(([v, l]) => `<option value="${v}" ${s.sort === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <details class="recadv" ${s.adv ? 'open' : ''}><summary class="small"><b>Advanced filters</b> <span class="xs muted">(optional: hit rates, form, evidence, sample size)</span></summary>
         <div class="recrow"><label class="field keyf sovr"><span>Minimum historical hit rate</span><span class="recpct"><input class="in" type="number" inputmode="numeric" min="0" max="100" data-rf="minHit" value="${f.minHit}"> %</span></label>
           <div class="field"><span class="xs muted">Hit rate over</span>${seg('hitWin', [['season', 'Season'], ['l5', 'Last 5'], ['l10', 'Last 10'], ['l20', 'Last 20'], ['all', 'All']], f.hitWin)}</div></div>
         <div class="field"><span class="xs muted">Form minimums at the line shown <span class="muted">(leave blank to ignore)</span></span><div class="formmins" data-formmins>
@@ -10577,9 +10626,13 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
     const L = [...M.values()], off = new Set(s.f.mkOff), on = L.filter(m => !off.has(m.key)).length, cnt = pg.querySelector('[data-mkcount]');
     if (cnt) cnt.textContent = !L.length ? '' : on === L.length ? `(all ${L.length} on)` : `(${on} of ${L.length} on)`;
     if (!L.length) return; const G = [...new Set(L.map(m => m.grp))];
+    /* Update 144 (owner, 8 Dec): a Core section first (football), the markets used most. Each also stays in its own section below; ticking or
+       unticking it in one place does the same in the other. */
+    const coreMs = sport === 'football' ? CORE_FB.map(k => L.find(m => m.key === k)).filter(Boolean).map(m => ({ ...m, grp: 'Core' })) : [];
+    if (coreMs.length) { G.unshift('Core'); L.push(...coreMs); }
     body.innerHTML = `<div class="row" style="border:0;padding:6px 0;gap:6px;flex-wrap:wrap"><button type="button" class="chip" data-mkall>All markets</button><button type="button" class="chip" data-mknone>Clear all</button></div>
-      ${G.map(g => { const ms = L.filter(m => m.grp === g).sort((a, b) => a.label.localeCompare(b.label)), all = ms.every(m => !off.has(m.key));
-        return `<div class="mkgrp"><p class="xs muted" style="margin:8px 0 2px"><b>${esc(g)}</b> <button type="button" class="linkbtn xs" data-mkgrp="${esc(g)}">${all ? 'untick all' : 'tick all'}</button></p>${ms.map(m => `<label class="hcheck"><input type="checkbox" data-mk value="${esc(m.key)}" ${off.has(m.key) ? '' : 'checked'}><span>${esc(m.label)}</span></label>`).join('')}</div>`; }).join('')}
+      ${G.map(g => { const ms = g === 'Core' ? L.filter(m => m.grp === g) : L.filter(m => m.grp === g).sort((a, b) => a.label.localeCompare(b.label)), all = ms.every(m => !off.has(m.key));
+        return `<div class="mkgrp${g === 'Core' ? ' mkcore' : ''}"><p class="xs muted" style="margin:8px 0 2px"><b>${esc(g === 'Core' ? 'Core (the main markets)' : g)}</b> <button type="button" class="linkbtn xs" data-mkgrp="${esc(g)}">${all ? 'untick all' : 'tick all'}</button></p>${ms.map(m => `<label class="hcheck"><input type="checkbox" data-mk value="${esc(m.key)}" ${off.has(m.key) ? '' : 'checked'}><span>${esc(m.label)}</span></label>`).join('')}</div>`; }).join('')}
       <p class="xs muted" style="margin:6px 0 0">Markets in the games you have chosen. New markets are on until you untick them. Your choice is remembered.</p>`; };
   // ---------------- list ----------------
   let current = [];
@@ -10643,6 +10696,8 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
       ${list.length > s.shown ? `<button type="button" class="btn" data-rmore>Show more (${list.length - s.shown} more)</button>` : ''}
       ${(() => { const av = streaks(mine, o); return av.length ? `<details class="card recavoid"><summary><b>Avoid: hot streaks the model does not trust</b> <span class="xs muted">(${av.length})</span></summary><p class="xs muted" style="margin:6px 0">Hit in 8+ of the last 10, but the longer record does not back it up, so the model rates them below 55%. In PropLab's test on 2025/26 games the model's figure was a better guide than a recent hit rate (see Model Performance); the hit rate on its own over-states plays like these.</p>${av.map(x => `<p class="small" style="margin:4px 0"><b>${esc(x.c.name)}</b> ${esc(ladderName(x.c, x.rep))} · last 10: <b>${x.rep.hr.l10.hit}/10</b> · all games: ${x.rep.hr.all.hit}/${x.rep.hr.all.n} (${x.rep.hr.all.pct}%) · model <b>${(x.rep.p * 100).toFixed(0)}%</b></p>`).join('')}</details>` : ''; })()}
       <p class="xs muted">Model probability: PropLab's estimate for this side at this line (NBA player props: model v2, checked on 2025/26 games it never saw). Fair odds = 1 ÷ probability. It is not the hit rate, and it cannot know news after the data update. These are research estimates, not tips; there is no bookmaker price until you type one in Compare. <a href="${sport === 'football' ? '#/model' : `#/${sport}/model`}">Model Performance ›</a> · <a href="${sport === 'football' ? '#/myplays' : `#/${sport}/myplays`}">My Plays ›</a> · <a href="${sport === 'football' ? '#/finder' : `#/${sport}/finder`}">Hit-rate list ›</a></p>`;
+    { /* Update 144 (for Hiwi): one plain sentence saying what is on screen */ const b = out.querySelector('#recbanner'), ng = scope().length, mk = (pg.querySelector('[data-mkcount]') || {}).textContent || '', so = (SORTS.find(x => x[0] === s.sort) || [, 'Best overall'])[1];
+      if (b && !out.querySelector('[data-recsum]')) b.insertAdjacentHTML('afterend', `<p class="xs muted recsum" data-recsum>From <b>${ng} game${ng === 1 ? '' : 's'}</b>, ${/all|every/.test(mk) || !mk ? '<b>every market</b>' : `<b>${esc(mk.replace(/[()]/g, ''))} markets</b>`}, sorted by <b>${esc(so)}</b>${s.f.strict ? ', <b>Strict EV filter on</b>' : s.f.value ? ', <b>Value at 2.0+ on</b>' : ''}${s.f.easy ? ' (Simple mode)' : ''}${String(s.f.q || '').trim() ? `, only <b>${esc(s.f.q)}</b>` : ''}.</p>`); }
     syncButtons(); scrollBars(pg);
   };
   const tierWord = { g: 'Easy', y: 'Medium', r: 'Tough' };
@@ -10911,14 +10966,14 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   pg.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('[data-rstarters]')) { s.f.starters = t.checked; s.kept.clear(); s.shown = 30; save(sport, s); render(); return; } // Update 91
-    if (t.matches('[data-reasy]')) { s.f.easy = t.checked; if (t.checked) { s.f.strict = false; s.f.value = false; s.f.minFairTxt = ''; s.f.maxFairTxt = ''; } pg.classList.toggle('easy', t.checked); s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); render(); return; } /* Update 136 */
+    if (t.matches('[data-reasy]')) { s.f.easy = t.checked; if (t.checked) { s.f.strict = false; s.f.value = false; s.f.maxFairTxt = ''; } /* Update 144: min fair odds stays in Simple mode */ pg.classList.toggle('easy', t.checked); s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); render(); return; } /* Update 136 */
     if (t.matches('[data-rvalue]')) { s.f.value = t.checked; if (t.checked) s.f.strict = false; s.kept.clear(); s.shown = 30; save(sport, s); drawFilters(); render(); return; } // Update 89
     if (t.matches('[data-rstrict]')) { s.f.strict = t.checked; if (t.checked && s.f.value) { s.f.value = false; save(sport, s); drawFilters(); render(); return; } const b = t.closest('[data-strictbox]'); if (b) b.classList.toggle('on', t.checked); { const k = pg.querySelector('[data-keynote]'); if (k) k.innerHTML = t.checked ? '<b>Strict EV filter on:</b> the greyed-out filters are set by its rules; the bright ones still work.' : 'The recommended settings are already set, so you can leave everything as it is. If you\'d like to tailor the plays to your own style, the boxes <b>outlined in white</b> are the best ones to adjust.'; } s.kept.clear(); s.shown = 30; save(sport, s); render(); return; } // Update 77
-    if (t.matches('[data-fxlg]')) { const l = t.dataset.fxlg; if (t.checked) { s.lg.delete(l); for (const f of all) if (f.league === l) s.fx.add(fxIdOf(sport, f)); } else { s.lg.add(l); for (const f of all) if (f.league === l) s.fx.delete(fxIdOf(sport, f)); }
+    if (t.matches('[data-fxlg], [data-fxlgt]')) { const l = t.dataset.fxlg || t.dataset.fxlgt, td = t.matches('[data-fxlgt]'); for (const f of all) if (f.league === l && (!td || isToday(f))) (t.checked ? s.fx.add(fxIdOf(sport, f)) : s.fx.delete(fxIdOf(sport, f))); fxMsg('');
       pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); s.fxTouched = true; s.kept.clear(); s.shown = 30; fxCount(); save(sport, s); run(); return; }
     if (t.matches('[data-recfx]')) { t.checked ? s.fx.add(t.value) : s.fx.delete(t.value); s.fxTouched = true; s.kept.clear(); s.shown = 30; fxCount(); save(sport, s); run(); return; }
     if (t.matches('[data-rsort]')) { s.sort = t.value; save(sport, s); render(); return; }
-    if (t.matches('[data-mk]')) { const off = new Set(s.f.mkOff); t.checked ? off.delete(t.value) : off.add(t.value); s.f.mkOff = [...off]; s.kept.clear(); s.shown = 30; save(sport, s); render(); return; }
+    if (t.matches('[data-mk]')) { const off = new Set(s.f.mkOff); t.checked ? off.delete(t.value) : off.add(t.value); pg.querySelectorAll('[data-mk]').forEach(i => { if (i.value === t.value) i.checked = t.checked; }); /* Update 144: Core and its own section stay in step */ s.f.mkOff = [...off]; s.kept.clear(); s.shown = 30; save(sport, s); render(); return; }
     if (t.matches('[data-rck]')) { s.f[t.dataset.rck] = t.checked; s.kept.clear(); save(sport, s); render(); return; }
   });
   const tIn = {}; // one pause per box: typing in a second box never cancels the first one's change
@@ -10940,8 +10995,15 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
   pg.addEventListener('toggle', e => { if (e.target.matches('#recmk')) s.mkOpen = e.target.open; else if (e.target.matches('.recadv')) s.adv = e.target.open; }, true);
   pg.addEventListener('click', e => {
     const t = e.target;
+    if (t.closest('[data-qsoff]')) { try { localStorage.setItem(QS_KEY, '1'); } catch { /* this visit */ } const q = pg.querySelector('[data-qstart]'); if (q) q.remove(); return; }
     const ft = t.closest('[data-fxtog]'); if (ft) { s.lgCol = s.lgCol || new Set(); const l = ft.dataset.fxtog; s.lgCol.has(l) ? s.lgCol.delete(l) : s.lgCol.add(l); applyLg(); return; } /* open / close a competition (this visit) */
     const ad = t.closest('[data-recaddfx]'); if (ad) { s.fx.add(ad.dataset.recaddfx); pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); s.fxTouched = true; fxCount(); save(sport, s); run(); return; }
+    const fq = t.closest('[data-fxq]'); if (fq) { const v = fq.dataset.fxq, id = f => fxIdOf(sport, f), today = all.filter(isToday); let msg = ''; const setFx = a => { const z = [...a]; s.fx.clear(); z.forEach(x => s.fx.add(x)); };
+      if (v === 'today') { setFx(today.map(id)); if (!today.length) msg = 'No games today. Try All available games.'; }
+      else if (v === 'todaylg') { const L = new Set(all.filter(f => s.fx.has(id(f))).map(f => f.league)); if (!L.size) msg = 'Tick at least one league (or one of its games) first, then tap this.'; else { const ts = today.filter(f => L.has(f.league)); setFx(ts.map(id)); if (!ts.length) msg = 'None of your ticked leagues play today.'; } }
+      else if (v === 'keeptoday') { const n0 = s.fx.size; setFx([...s.fx].filter(x => byId.has(x) && isToday(byId.get(x)))); if (!s.fx.size) msg = n0 ? 'None of the games you had ticked are today.' : 'Nothing was ticked.'; }
+      else if (v === 'all') setFx(all.map(id)); else setFx([]);
+      pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); fxMsg(msg); s.fxTouched = true; s.kept.clear(); s.shown = 30; fxCount(); save(sport, s); run(); return; }
     const fa = t.closest('[data-fxall]'); if (fa) { const v = fa.dataset.fxall, vis = all.filter(shownF); s.fx.clear(); if (v === 'all') vis.forEach(f => s.fx.add(fxIdOf(sport, f))); if (v === 'today') { const d = vis.length ? ukDay(vis[0]) : null; vis.forEach(f => { if (ukDay(f) === d) s.fx.add(fxIdOf(sport, f)); }); }
       pg.querySelectorAll('[data-recfx]').forEach(i => { i.checked = s.fx.has(i.value); }); s.fxTouched = true; s.kept.clear(); fxCount(); save(sport, s); run(); return; }
     const sg = t.closest('[data-rseg] button'); if (sg) { const k = sg.closest('[data-rseg]').dataset.rseg; s.f[k] = k === 'minConf' ? Number(sg.dataset.v) : sg.dataset.v; if (k === 'hitWin') { WINSEL.clear(); BOXSEL.clear(); } s.kept.clear(); save(sport, s); drawFilters(); render(); return; }
