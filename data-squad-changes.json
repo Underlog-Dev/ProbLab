@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-06",
+"updated": "2026-12-08",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -322,6 +322,14 @@
 "player": "Timur Tutierov",
 "from": null,
 "to": "Sunderland",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-08",
+"league": "mls",
+"player": "Giancarlo Sacaza",
+"from": null,
+"to": "Austin FC",
 "kind": "joined the squad list"
 }
 ]
