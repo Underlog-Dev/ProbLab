@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="59738b60ef07">
+<meta name="proplab-build" content="59623fcb3fe7">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1104,6 +1104,14 @@ button.pxv{border:0;cursor:pointer}
 .mkcore{padding:6px 8px;border-radius:10px;background:rgba(120,170,255,.10);border:1px solid rgba(120,170,255,.35)}
 .qstart ol{margin:6px 0 0;padding-left:20px}.qstart li{margin:3px 0}.qstart{border:1px solid rgba(120,170,255,.45)}
 .recsum{margin:-4px 0 8px}
+
+/* Update 145 */
+/* main menu: the game card */
+.gamecard{display:flex;align-items:center;gap:14px;margin:18px 0 6px;padding:14px 16px;border-radius:18px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#7a1010,#c62828 55%,#1f6b43);border:2px solid #ffd54a;box-shadow:0 8px 28px rgba(198,40,40,.35);position:relative;overflow:hidden}
+.gamecard .santaface{width:112px;height:112px;flex:none;animation:santanod 2.4s ease-in-out infinite}
+.gamecard b{font-size:24px;display:block;line-height:1.15}.gamecard span{font-size:14px;opacity:.9}
+.gamecard .play{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:999px;background:#ffd54a;color:#5a1010;font-weight:800}
+@keyframes santanod{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg) translateY(-3px)}}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -10315,7 +10323,188 @@ if (false) document.addEventListener('click', ev => {
 
 return { myPlays, roomFor, addPlay, checks, ladders, viewMyPlays, migrateOldPlays };
 })();
+__m['festive'] = (() => {
+// Update 145 (owner, 8 Dec): PropLab's festive makeover. Everything here switches itself on from 1 December to 6 January and off again
+// afterwards, so nothing needs removing in the new year. All the art is original (drawn here as SVG), no copied characters.
+//  - snow falling over the whole site (the ❄ button in the top corner turns it off; remembered on this device)
+//  - snow-capped headings with icicles that drip, fairy lights along the plays, a Christmas scene in the backdrop, decorations on the cards
+//  - a reindeer in place of Hiwi's bear, and Santa's sleigh with reindeer bobbing along for the loading animation
+const SNOW_KEY = 'proplab.snow.v1';
+const festiveOn = (d = new Date()) => { const m = d.getMonth(), day = d.getDate(); return (m === 11) || (m === 0 && day <= 6); };
+const uri = svg => `url("data:image/svg+xml,${encodeURIComponent(svg.replace(/\s+/g, ' ').trim())}")`;
+
+/* ---------- art ---------- */
+// A reindeer face (original): brown head, tan muzzle, branching antlers, a holly sprig and a striped scarf. Dark nose.
+const antlers = `<g fill="none" stroke="#c98a4b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M44 34 C38 22 36 14 38 4"/><path d="M40 20 L28 14"/><path d="M38 10 L30 2"/><path d="M41 26 L32 24"/>
+  <path d="M76 34 C82 22 84 14 82 4"/><path d="M80 20 L92 14"/><path d="M82 10 L90 2"/><path d="M79 26 L88 24"/></g>`;
+const DEER_ART = `<svg viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Hiwi's Section reindeer" class="bear-art deer-art">
+  ${antlers}
+  <g transform="translate(86 6)"><ellipse cx="0" cy="6" rx="7" ry="3.6" fill="#2f9e57" transform="rotate(-30)"/><ellipse cx="8" cy="4" rx="7" ry="3.6" fill="#2f9e57" transform="rotate(25 8 4)"/><circle cx="4" cy="8" r="2.6" fill="#e23b3b"/><circle cx="7.5" cy="9.5" r="2.4" fill="#e23b3b"/></g>
+  <ellipse cx="30" cy="48" rx="11" ry="6.5" fill="#8a5a33" transform="rotate(-28 30 48)"/><ellipse cx="30" cy="48" rx="6" ry="3" fill="#e7b98c" transform="rotate(-28 30 48)"/>
+  <ellipse cx="90" cy="48" rx="11" ry="6.5" fill="#8a5a33" transform="rotate(28 90 48)"/><ellipse cx="90" cy="48" rx="6" ry="3" fill="#e7b98c" transform="rotate(28 90 48)"/>
+  <path d="M60 30 C80 30 88 46 86 64 C84 84 74 98 60 98 C46 98 36 84 34 64 C32 46 40 30 60 30Z" fill="#9b6539"/>
+  <ellipse cx="60" cy="80" rx="19" ry="15" fill="#e7b98c"/>
+  <ellipse cx="49" cy="58" rx="5.5" ry="6.5" fill="#1b1410"/><ellipse cx="71" cy="58" rx="5.5" ry="6.5" fill="#1b1410"/>
+  <circle cx="51" cy="56" r="1.8" fill="#fff"/><circle cx="73" cy="56" r="1.8" fill="#fff"/>
+  <path d="M43 50 Q49 46 55 50" stroke="#5a3a20" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M65 50 Q71 46 77 50" stroke="#5a3a20" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="72" rx="8" ry="6" fill="#3a2516"/><ellipse cx="57.5" cy="70" rx="2.6" ry="1.6" fill="#fff" opacity=".55"/>
+  <path d="M52 84 Q60 90 68 84" stroke="#5a3a20" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <ellipse cx="42" cy="74" rx="4" ry="2.6" fill="#f08a8a" opacity=".6"/><ellipse cx="78" cy="74" rx="4" ry="2.6" fill="#f08a8a" opacity=".6"/>
+  <path d="M34 96 Q60 108 86 96 L88 106 Q60 118 32 106Z" fill="#d93636"/><path d="M42 99 L46 110 M54 101 L57 113 M66 101 L63 113 M78 99 L74 110" stroke="#fff" stroke-width="3.2"/>
+</svg>`;
+const DEER_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" class="bear-ic deer-ic"><g fill="none" stroke="#c98a4b" stroke-width="1.6" stroke-linecap="round"><path d="M8.6 7 C7.2 4.6 7 3 7.4 1.2"/><path d="M7.8 4.2 L5.4 3"/><path d="M15.4 7 C16.8 4.6 17 3 16.6 1.2"/><path d="M16.2 4.2 L18.6 3"/></g>
+  <ellipse cx="5.6" cy="9.6" rx="2.4" ry="1.4" fill="#8a5a33" transform="rotate(-28 5.6 9.6)"/><ellipse cx="18.4" cy="9.6" rx="2.4" ry="1.4" fill="#8a5a33" transform="rotate(28 18.4 9.6)"/>
+  <path d="M12 6 C16 6 17.6 9 17.2 13 C16.8 17.4 14.8 20.6 12 20.6 C9.2 20.6 7.2 17.4 6.8 13 C6.4 9 8 6 12 6Z" fill="#9b6539"/><ellipse cx="12" cy="16.4" rx="3.8" ry="3" fill="#e7b98c"/>
+  <circle cx="9.8" cy="11.6" r="1.2" fill="#1b1410"/><circle cx="14.2" cy="11.6" r="1.2" fill="#1b1410"/><ellipse cx="12" cy="14.6" rx="1.7" ry="1.3" fill="#3a2516"/></svg>`;
+
+// Santa's face for the game card on the main menu (original)
+const SANTA_FACE = `<svg viewBox="0 0 200 200" role="img" aria-label="Santa" class="santaface">
+  <path d="M40 92 C40 40 80 18 118 26 C150 32 172 60 176 92Z" fill="#d92f2f"/><path d="M118 26 C150 20 178 34 186 58" fill="none" stroke="#d92f2f" stroke-width="22" stroke-linecap="round"/>
+  <circle cx="188" cy="64" r="13" fill="#fff"/>
+  <path d="M46 124 C40 168 72 196 100 196 C128 196 160 168 154 124 C150 140 134 152 120 150 C112 160 88 160 80 150 C66 152 50 140 46 124Z" fill="#fff"/>
+  <ellipse cx="100" cy="112" rx="50" ry="40" fill="#f6c6a3"/>
+  <rect x="34" y="84" width="132" height="24" rx="12" fill="#fff"/>
+  <ellipse cx="80" cy="114" rx="6" ry="7" fill="#2b1c14"/><ellipse cx="120" cy="114" rx="6" ry="7" fill="#2b1c14"/><circle cx="82" cy="111" r="2" fill="#fff"/><circle cx="122" cy="111" r="2" fill="#fff"/>
+  <path d="M70 104 Q80 98 90 104 M110 104 Q120 98 130 104" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <ellipse cx="66" cy="128" rx="10" ry="7" fill="#f29191" opacity=".7"/><ellipse cx="134" cy="128" rx="10" ry="7" fill="#f29191" opacity=".7"/>
+  <ellipse cx="100" cy="128" rx="10" ry="9" fill="#e99a86"/>
+  <path d="M100 138 C88 130 70 132 62 142 C74 146 90 146 100 140 C110 146 126 146 138 142 C130 132 112 130 100 138Z" fill="#fff"/>
+  <path d="M90 152 Q100 160 110 152" stroke="#b5463f" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>`;
+
+// Loading: Santa in his sleigh, and a pair of reindeer (side view, facing right)
+const PAIR = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 52">
+  <path d="M0 30 L22 28" stroke="#e8c25a" stroke-width="1.4"/>
+  ${[[10, 0, '#7b4a28'], [0, 6, '#9b6539']].map(([dx, dy, c]) => `<g transform="translate(${dx} ${dy})">
+    <path d="M22 26 C24 18 40 16 50 20 L56 14 L62 15 L60 22 C58 26 54 28 50 28 L46 30 C40 32 28 32 22 26Z" fill="${c}"/>
+    <path d="M57 14 L54 6 M56 10 L52 8 M59 14 L62 5 M60.5 9.5 L64 7" stroke="#d8a46a" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+    <circle cx="59.5" cy="17.5" r="1" fill="#111"/><circle cx="63" cy="19.5" r="1.6" fill="#2b1a10"/>
+    <path d="M26 29 L20 38 M30 30 L30 40 M44 30 L50 38 M47 29 L56 34" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M22 25 L17 22" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M42 22 C44 26 46 27 50 26" stroke="#d93636" stroke-width="2.2" fill="none"/><circle cx="46" cy="27" r="1.3" fill="#f5d36a"/></g>`).join('')}
+</svg>`;
+const SLEIGH = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 56">
+  <path d="M14 40 L68 40 C74 40 78 36 80 30" stroke="#e8c25a" stroke-width="2" fill="none"/><path d="M8 46 L72 46 C80 46 86 42 86 36 C86 32 83 31 81 33" stroke="#e8c25a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M22 40 L22 46 M58 40 L58 46" stroke="#e8c25a" stroke-width="2"/>
+  <path d="M28 14 C26 10 30 6 34 8 C36 4 42 4 44 9 C46 14 40 20 34 20Z" fill="#7a4b26"/><rect x="31" y="10" width="6" height="6" fill="#2f9e57"/><rect x="38" y="8" width="5" height="7" fill="#e8c25a"/>
+  <path d="M10 22 C10 16 14 14 20 16 L64 22 C72 24 76 30 74 40 L14 40 C10 36 10 30 10 22Z" fill="#c62828"/><path d="M14 24 L70 28" stroke="#e8c25a" stroke-width="1.6"/>
+  <g transform="translate(46 2)"><path d="M2 20 C2 14 6 12 10 12 C16 12 18 16 18 20 L18 24 L2 24Z" fill="#d92f2f"/><circle cx="10" cy="10" r="5.6" fill="#f6c6a3"/>
+    <path d="M4 10 C4 2 12 0 16 4 L20 8" fill="#d92f2f"/><circle cx="21" cy="9" r="2" fill="#fff"/><rect x="3.6" y="6.4" width="12.8" height="3" rx="1.5" fill="#fff"/>
+    <path d="M5 12 C5 18 10 20 15 16 C15 13 13 12 10 13 C7 12 5 11 5 12Z" fill="#fff"/><circle cx="12" cy="9.6" r=".9" fill="#222"/>
+    <path d="M16 18 L26 22" stroke="#d92f2f" stroke-width="3" stroke-linecap="round"/></g>
+</svg>`;
+
+// Fairy lights: a drooping wire with bulbs that twinkle (SVG animations run inside the picture)
+const bulbs = (cols, h = 16) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 ${h}">
+  <path d="M0 3 Q15 10 30 3 Q45 10 60 3" stroke="#2c4a2e" stroke-width="1.4" fill="none"/>
+  ${[[8, 6, 0], [22, 6.4, 1], [38, 6, 2], [52, 6.4, 3]].map(([x, y, i]) => `<rect x="${x - 1.3}" y="${y - 1}" width="2.6" height="2.4" fill="#3b4b3c"/>
+    <ellipse cx="${x}" cy="${y + 4.6}" rx="2.8" ry="3.8" fill="${cols[i]}"><animate attributeName="opacity" values="1;.35;1" dur="${1.4 + i * 0.35}s" begin="${i * 0.4}s" repeatCount="indefinite"/></ellipse>`).join('')}
+</svg>`;
+const LIGHTS_TOP = bulbs(['#ff4d4d', '#ffd54a', '#4dd2ff', '#58e07a']);
+const LIGHTS_BOT = bulbs(['#4dd2ff', '#58e07a', '#ff4d4d', '#ffd54a']);
+
+// Icicles hanging under headings
+const ICICLES = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 14"><path d="M0 0 H40 V2 L37 2 L35.5 9 L34 2 L29 2 L27 13 L25 2 L19 2 L17.6 7 L16.2 2 L11 2 L9 11 L7 2 L3 2 L1.6 6 L0 2Z" fill="#dff3ff" opacity=".92"/><path d="M0 0 H40 V1.6 H0Z" fill="#fff"/></svg>`;
+
+// Little decorations for the cards
+const DECO = {
+  tree: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48"><path d="M20 2 L34 20 H27 L37 32 H28 L38 42 H2 L12 32 H3 L13 20 H6Z" fill="#2f9e57"/><rect x="17" y="42" width="6" height="6" fill="#7a4b26"/><path d="M20 0 l2 4 4 .4 -3 2.8 .9 4 -3.9-2.2 -3.9 2.2 .9-4 -3-2.8 4-.4z" fill="#ffd54a"/><circle cx="14" cy="28" r="2" fill="#ff4d4d"/><circle cx="26" cy="36" r="2" fill="#4dd2ff"/><circle cx="23" cy="22" r="1.8" fill="#ffd54a"/><circle cx="12" cy="38" r="1.8" fill="#ffd54a"/></svg>`,
+  holly: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 32"><path d="M24 18 C16 6 6 10 2 4 C2 12 4 14 6 16 C2 18 4 22 4 24 C10 20 18 24 24 18Z" fill="#2f9e57"/><path d="M24 18 C32 6 42 10 46 4 C46 12 44 14 42 16 C46 18 44 22 44 24 C38 20 30 24 24 18Z" fill="#268a4a"/><circle cx="21" cy="20" r="4" fill="#e23b3b"/><circle cx="27" cy="20" r="4" fill="#d32f2f"/><circle cx="24" cy="25" r="4" fill="#e23b3b"/></svg>`,
+  gift: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect x="4" y="14" width="32" height="24" rx="2" fill="#d93636"/><rect x="2" y="10" width="36" height="8" rx="2" fill="#e04848"/><rect x="17" y="10" width="6" height="28" fill="#ffd54a"/><path d="M20 10 C14 2 6 4 10 10Z M20 10 C26 2 34 4 30 10Z" fill="#ffd54a"/></svg>`,
+  snowman: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 48"><circle cx="20" cy="34" r="12" fill="#f3f8ff"/><circle cx="20" cy="16" r="8" fill="#fff"/><rect x="13" y="2" width="14" height="6" fill="#222"/><rect x="10" y="7" width="20" height="2.4" fill="#222"/><circle cx="17" cy="15" r="1.1" fill="#222"/><circle cx="23" cy="15" r="1.1" fill="#222"/><path d="M20 17 L26 18.5 L20 19Z" fill="#f08a2a"/><path d="M12 23 Q20 27 28 23 L28 26 Q20 30 12 26Z" fill="#d93636"/><circle cx="20" cy="31" r="1.2" fill="#222"/><circle cx="20" cy="36" r="1.2" fill="#222"/></svg>`,
+  elf: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 52"><path d="M10 18 L24 2 L32 18Z" fill="#2f9e57"/><circle cx="24" cy="2.5" r="2.4" fill="#ffd54a"/><rect x="8" y="16" width="26" height="4" rx="2" fill="#d93636"/><ellipse cx="21" cy="26" rx="9" ry="8" fill="#f6c6a3"/><path d="M11 24 L5 20 L12 28Z M31 24 L37 20 L30 28Z" fill="#f6c6a3"/><circle cx="18" cy="25" r="1.2" fill="#222"/><circle cx="24" cy="25" r="1.2" fill="#222"/><path d="M18 29 Q21 32 24 29" stroke="#b5463f" stroke-width="1.2" fill="none"/><path d="M12 34 H30 L32 48 H10Z" fill="#2f9e57"/><path d="M12 34 L21 40 L30 34" fill="#d93636"/><rect x="10" y="42" width="22" height="2.4" fill="#5a3a20"/></svg>`,
+  deer: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 40"><path d="M8 20 C10 14 24 12 32 16 L37 11 L42 12 L40 18 C38 21 35 22 32 22 L29 24 C24 26 14 26 8 20Z" fill="#9b6539"/><path d="M38 11 L35 4 M37 8 L33 6 M40 11 L43 3 M41.5 7.5 L45 5" stroke="#d8a46a" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle cx="40" cy="14" r=".9" fill="#111"/><path d="M12 23 L9 34 M16 24 L16 36 M27 24 L30 35 M30 23 L35 33" stroke="#9b6539" stroke-width="2.6" stroke-linecap="round"/></svg>`,
+};
+// The backdrop: snowy hills, pines, a cottage, reindeer and an elf, under a moon and stars
+const SCENE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMax slice">
+  <circle cx="300" cy="44" r="14" fill="#fdf6d8" opacity=".85"/>
+  ${[[30, 30], [80, 18], [140, 44], [200, 14], [250, 36], [290, 70], [370, 90], [110, 80], [20, 90], [180, 70]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity=".8"/>`).join('')}
+  <path d="M0 160 Q80 120 170 150 T400 140 V220 H0Z" fill="#1d2a3d"/>
+  <path d="M0 185 Q100 150 210 178 T400 170 V220 H0Z" fill="#e9f2ff" opacity=".95"/>
+  ${[[30, 150, 1], [58, 140, .8], [300, 136, 1.1], [330, 146, .8], [360, 130, 1.2], [390, 142, .9]].map(([x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -30 L12 -10 H6 L16 4 H-16 L-6 -10 H-12Z" fill="#1f6b43"/><rect x="-2" y="4" width="4" height="6" fill="#4a2f1a"/><path d="M0 -30 L5 -22 H-5Z" fill="#fff" opacity=".8"/></g>`).join('')}
+  <g transform="translate(200 150)"><rect x="0" y="0" width="34" height="24" fill="#7a3b2a"/><path d="M-4 2 L17 -14 L38 2Z" fill="#f3f8ff"/><rect x="12" y="10" width="10" height="14" fill="#3a1f14"/><rect x="25" y="6" width="6" height="6" fill="#ffd54a"/><rect x="3" y="6" width="6" height="6" fill="#ffd54a"/><rect x="26" y="-12" width="5" height="9" fill="#5a2a1a"/></g>
+  <g transform="translate(110 168) scale(.9)"><path d="M8 20 C10 14 24 12 32 16 L37 11 L42 12 L40 18 C38 21 35 22 32 22 L29 24 C24 26 14 26 8 20Z" fill="#6b4425"/><path d="M38 11 L35 4 M40 11 L43 3" stroke="#a87a4a" stroke-width="1.6"/><path d="M12 23 L10 33 M16 24 L16 34 M27 24 L29 34 M30 23 L33 32" stroke="#6b4425" stroke-width="2.4"/></g>
+  <g transform="translate(150 176) scale(.7)"><path d="M10 18 L24 2 L32 18Z" fill="#2f9e57"/><circle cx="24" cy="2.5" r="2.4" fill="#ffd54a"/><ellipse cx="21" cy="26" rx="9" ry="8" fill="#f6c6a3"/><path d="M12 34 H30 L32 48 H10Z" fill="#2f9e57"/></g>
+</svg>`;
+
+/* ---------- styles ---------- */
+const css = () => `
+body.festive{background:linear-gradient(180deg,#0a0d12 0%,#0c1424 60%,#101c30 100%) fixed}
+body.festive::before{content:"";position:fixed;left:0;right:0;bottom:0;height:min(46vh,340px);background:${uri(SCENE)} center bottom/cover no-repeat;opacity:.38;pointer-events:none;z-index:0}
+body.festive > main,body.festive > footer{position:relative;z-index:1}
+/* fairy lights along the top and bottom of the plays */
+body.festive :is(.rcard,.hrcard,.sportcard){position:relative;overflow:visible}
+body.festive :is(.rcard,.hrcard,.sportcard)::before{content:"";position:absolute;left:6px;right:6px;top:-7px;height:16px;background:${uri(LIGHTS_TOP)} left top/60px 16px repeat-x;pointer-events:none;filter:drop-shadow(0 0 3px rgba(255,220,120,.55));z-index:2}
+body.festive .rcard{box-shadow:0 0 0 1px rgba(255,214,90,.08),0 0 18px rgba(255,80,80,.06)}
+body.festive .rcard{background-image:var(--deco);background-repeat:no-repeat;background-position:right 8px bottom 8px;background-size:30px auto}
+body.festive .rcard:nth-of-type(6n+1){--deco:${uri(DECO.tree)}}body.festive .rcard:nth-of-type(6n+2){--deco:${uri(DECO.holly)}}body.festive .rcard:nth-of-type(6n+3){--deco:${uri(DECO.gift)}}
+body.festive .rcard:nth-of-type(6n+4){--deco:${uri(DECO.snowman)}}body.festive .rcard:nth-of-type(6n+5){--deco:${uri(DECO.deer)}}body.festive .rcard:nth-of-type(6n){--deco:${uri(DECO.elf)}}
+/* snow on the headings, with icicles that drip */
+.frost{position:relative;display:inline-block;color:#d6ecff;text-shadow:0 -2px 0 #fff,0 1px 0 rgba(120,170,230,.6)}
+.frost::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:12px;background:${uri(ICICLES)} left top/40px 12px repeat-x;pointer-events:none}
+.frost::before{content:"";position:absolute;left:30%;bottom:-12px;width:3px;height:5px;border-radius:50% 50% 60% 60%;background:#dff3ff;opacity:0;animation:drip 3.2s ease-in infinite;pointer-events:none}
+.frost.d2::before{left:72%;animation-delay:1.4s;animation-duration:4s}
+@keyframes drip{0%,55%{transform:translateY(0);opacity:0}60%{opacity:.95}100%{transform:translateY(22px);opacity:0}}
+/* Hiwi's tab and heading: the reindeer */
+body.festive .deer-art{filter:drop-shadow(0 4px 10px rgba(255,90,90,.25))}
+/* loading: Santa's sleigh pulled by four pairs of reindeer, all bobbing */
+body.festive .skel.bearload{gap:0;height:84px;align-items:center}
+body.festive .bearload i,body.festive .bearload::before,body.festive .bearload::after{display:block;width:58px;height:38px;background:${uri(PAIR)} center/contain no-repeat;animation:sleighbob .55s ease-in-out infinite alternate;margin:0 -4px}
+body.festive .bearload::before{content:"";width:74px;height:46px;background-image:${uri(SLEIGH)};order:-1;margin-right:2px;animation-delay:-.2s}
+body.festive .bearload::after{content:"";animation-delay:-.45s}
+body.festive .bearload i:nth-child(1){animation-delay:-.1s}body.festive .bearload i:nth-child(2){animation-delay:-.25s}body.festive .bearload i:nth-child(3){animation-delay:-.35s}
+@keyframes sleighbob{from{transform:translateY(5px) rotate(2deg)}to{transform:translateY(-6px) rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){body.festive .bearload i,body.festive .bearload::before,body.festive .bearload::after{animation-duration:1.6s}}
+/* snow */
+#snowfx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:40}
+.snowbtn{position:fixed;top:calc(var(--toph,64px) - 12px);right:6px;z-index:41;width:28px;height:28px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(10,13,18,.65);color:#fff;font-size:14px;line-height:1;padding:0;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.snowbtn.off{opacity:.55}.snowbtn.off::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:2px;background:#ff6b6b;transform:rotate(-45deg)}
+`;
+
+/* ---------- snow ---------- */
+let snowOn = true, raf = 0, cvs = null, flakes = [];
+const snowPref = () => { try { const v = localStorage.getItem(SNOW_KEY); if (v != null) return v === '1'; } catch { /* default */ } return !matchMedia('(prefers-reduced-motion: reduce)').matches; };
+function startSnow() {
+  if (!cvs) { cvs = document.createElement('canvas'); cvs.id = 'snowfx'; cvs.setAttribute('aria-hidden', 'true'); document.body.appendChild(cvs); }
+  cvs.hidden = false; const ctx = cvs.getContext('2d'); let W = 0, H = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cvs.width = W * dpr; cvs.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+  size(); addEventListener('resize', size);
+  const n = Math.round(Math.min(90, Math.max(40, innerWidth / 6)));
+  if (!flakes.length) flakes = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, r: 0.8 + Math.random() * 2.4, v: 0.25 + Math.random() * 0.8, w: Math.random() * 6.28, s: 0.4 + Math.random() * 0.9 }));
+  let last = performance.now();
+  const step = t => { const dt = Math.min(3, (t - last) / 16.7); last = t; ctx.clearRect(0, 0, W, H);
+    for (const f of flakes) { f.y += f.v * dt * (0.6 + f.r / 3); f.w += 0.02 * dt; f.x += Math.sin(f.w) * f.s * 0.35 * dt;
+      if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } if (f.x > W + 4) f.x = -4; if (f.x < -4) f.x = W + 4;
+      ctx.globalAlpha = 0.45 + f.r / 6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fillStyle = '#fff'; ctx.fill(); }
+    raf = requestAnimationFrame(step); };
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(step);
+}
+function stopSnow() { cancelAnimationFrame(raf); raf = 0; if (cvs) { cvs.getContext('2d').clearRect(0, 0, cvs.width, cvs.height); cvs.hidden = true; } }
+function setSnow(on) { snowOn = on; try { localStorage.setItem(SNOW_KEY, on ? '1' : '0'); } catch { /* this visit */ } const b = document.getElementById('snowbtn');
+  if (b) { b.classList.toggle('off', !on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Snow is on: tap to turn it off' : 'Snow is off: tap to turn it on'); }
+  if (on && !document.hidden) startSnow(); else stopSnow(); }
+
+/* ---------- headings ---------- */
+function frostHeadings(root = document) { root.querySelectorAll('main h1:not([data-frost]), .hub h2:not([data-frost])').forEach((h, i) => { h.dataset.frost = '1'; if (h.closest('.modal, .gamewrap') || h.querySelector('button,input,select,a,svg')) return; h.innerHTML = `<span class="frost${i % 2 ? ' d2' : ''}">${h.innerHTML}</span>`; }); }
+
+function mountFestive() {
+  if (!festiveOn()) return false;
+  document.body.classList.add('festive');
+  const st = document.createElement('style'); st.id = 'festivecss'; st.textContent = css(); document.head.appendChild(st);
+  document.body.insertAdjacentHTML('beforeend', '<button type="button" class="snowbtn" id="snowbtn" aria-pressed="true" title="Snow on / off">❄</button>');
+  document.getElementById('snowbtn').addEventListener('click', () => setSnow(!snowOn));
+  const setH = () => { const h = document.querySelector('header.top'); if (h) document.documentElement.style.setProperty('--toph', h.offsetHeight + 'px'); }; setH(); setTimeout(setH, 500); addEventListener('resize', setH); addEventListener('hashchange', () => setTimeout(setH, 50));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSnow(); else if (snowOn) startSnow(); });
+  setSnow(snowPref());
+  const view = document.getElementById('view'); if (view) { frostHeadings(view); new MutationObserver(() => frostHeadings(view)).observe(view, { childList: true, subtree: true }); }
+  return true;
+}
+
+return { festiveOn, DEER_ART, DEER_ICON, SANTA_FACE, mountFestive };
+})();
 __m['icons'] = (() => {
+const { festiveOn, DEER_ICON, DEER_ART } = __m['festive'];
 const s = (d, extra = '') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 const ICON = {
   matchups: s('<rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 9.3h16M4 14.6h16M9.5 4v16"/>'),
@@ -10332,9 +10521,9 @@ const ICON = {
 const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2f6df0"/><rect x="7" y="17" width="4.6" height="8" rx="1.3" fill="#fff"/><rect x="13.7" y="11" width="4.6" height="14" rx="1.3" fill="#fff"/><rect x="20.4" y="14" width="4.6" height="11" rx="1.3" fill="#fff" opacity=".9"/><path d="M5 15.5h22" stroke="#f5b83d" stroke-width="1.8" stroke-dasharray="3 2.4" stroke-linecap="round"/></svg>`;
 // Hiwi's Section mascot: an original, simple white bear drawn for PropLab (round head, rounded ears, dot eyes, a PropLab-blue scarf).
 // Small nav version: just the head, readable at 22px.
-const BEAR_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true" class="bear-ic"><circle cx="5.6" cy="6.4" r="3.1" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="18.4" cy="6.4" r="3.1" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="5.6" cy="6.4" r="1.3" fill="#c9d9f7"/><circle cx="18.4" cy="6.4" r="1.3" fill="#c9d9f7"/><ellipse cx="12" cy="13" rx="8.4" ry="7.6" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="12.3" r="1.05" fill="#1d2633"/><circle cx="15" cy="12.3" r="1.05" fill="#1d2633"/><ellipse cx="12" cy="14.6" rx="1.35" ry="1" fill="#1d2633"/><path d="M10.6 16.3q1.4 1 2.8 0" fill="none" stroke="#1d2633" stroke-width=".9" stroke-linecap="round"/></svg>`;
+const BEAR_ICON0 = `<svg viewBox="0 0 24 24" aria-hidden="true" class="bear-ic"><circle cx="5.6" cy="6.4" r="3.1" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="18.4" cy="6.4" r="3.1" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="5.6" cy="6.4" r="1.3" fill="#c9d9f7"/><circle cx="18.4" cy="6.4" r="1.3" fill="#c9d9f7"/><ellipse cx="12" cy="13" rx="8.4" ry="7.6" fill="#f6f8fc" stroke="currentColor" stroke-width="1.3"/><circle cx="9" cy="12.3" r="1.05" fill="#1d2633"/><circle cx="15" cy="12.3" r="1.05" fill="#1d2633"/><ellipse cx="12" cy="14.6" rx="1.35" ry="1" fill="#1d2633"/><path d="M10.6 16.3q1.4 1 2.8 0" fill="none" stroke="#1d2633" stroke-width=".9" stroke-linecap="round"/></svg>`;
 // Larger illustration beside the Hiwi's Section heading.
-const BEAR_ART = `<svg viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Hiwi's Section bear" class="bear-art">
+const BEAR_ART0 = `<svg viewBox="0 0 120 120" width="96" height="96" role="img" aria-label="Hiwi's Section bear" class="bear-art">
   <ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".25"/>
   <ellipse cx="60" cy="88" rx="30" ry="24" fill="#f6f8fc"/>
   <ellipse cx="38" cy="104" rx="10" ry="7" fill="#eef2f8"/><ellipse cx="82" cy="104" rx="10" ry="7" fill="#eef2f8"/>
@@ -10345,6 +10534,10 @@ const BEAR_ART = `<svg viewBox="0 0 120 120" width="96" height="96" role="img" a
   <ellipse cx="60" cy="54" rx="9" ry="6.5" fill="#e9eef6"/><ellipse cx="60" cy="51.5" rx="3.6" ry="2.6" fill="#1d2633"/>
   <path d="M55.5 57q4.5 3.4 9 0" fill="none" stroke="#1d2633" stroke-width="1.8" stroke-linecap="round"/>
   <ellipse cx="40" cy="56" rx="4.6" ry="2.8" fill="#f7b9c8" opacity=".75"/><ellipse cx="80" cy="56" rx="4.6" ry="2.8" fill="#f7b9c8" opacity=".75"/></svg>`;
+
+// Update 145 (owner, 8 Dec): a reindeer instead of the bear from 1 December to 6 January
+const BEAR_ICON = festiveOn() ? DEER_ICON : BEAR_ICON0;
+const BEAR_ART = festiveOn() ? DEER_ART : BEAR_ART0;
 
 return { ICON, LOGO, BEAR_ICON, BEAR_ART };
 })();
@@ -14262,6 +14455,7 @@ return { viewNflFinder, viewNflValue };
 __m['v-sports'] = (() => {
 // The sport-selection hub: the first screen for a new visitor, and always reachable from the PropLab logo.
 const { getSport } = __m['shared'];
+const { SANTA_FACE } = __m['festive'];
 function viewSports(root) {
   const last = getSport();
   root.innerHTML = `<section class="hub"><h1>What do you want to research?</h1><p class="muted">Historical hit rates for betting markets, from real match and game records. Research only: not tips, not predictions.</p>
@@ -14270,11 +14464,185 @@ function viewSports(root) {
       <a class="sportcard" href="#/nfl/start" aria-label="American Football (NFL)"><span class="em" aria-hidden="true">🏈</span><b>American Football</b>${last === 'nfl' ? '<i class="lastused">Last used</i>' : ''}</a>
       <a class="sportcard" href="#/nba/start" aria-label="Basketball (NBA)"><span class="em" aria-hidden="true">🏀</span><b>Basketball (NBA)</b>${last === 'nba' ? '<i class="lastused">Last used</i>' : ''}</a>
     </div>
+    <a class="gamecard" href="#/jinglejump" aria-label="Play Jingle Jump, the Christmas game">${SANTA_FACE}<div><b>Jingle Jump</b><span>Bounce Santa up the candy canes. How high can you go?</span><br><i class="play">▶ Play</i></div></a>
     <section class="devnote" aria-labelledby="devnote-h"><h2 id="devnote-h">PropLab — Under Development</h2><p>PropLab is currently under active development. We aim to provide accurate fixtures, results and statistics, but some information may be incorrect, incomplete or subject to change. Please verify important information independently.</p></section>
     <p class="xs muted">You can switch sport at any time from the menu at the top of every page.</p></section>`;
 }
 
 return { viewSports };
+})();
+__m['game-jingle'] = (() => {
+// Update 145 (owner, 8 Dec): "Jingle Jump", a festive bouncing game on its own page from the main menu (all original art).
+// Santa bounces up candy-cane steps. Some steps slide, some crack and snap. Presents are springs (a big jump), a sleigh flies you up,
+// stars are bonus points and grumpy snowballs are to be stomped (from above) or avoided. The sky changes as you climb: snowy
+// village, pine forest, clouds, the northern lights, then space. High scores are kept on this device.
+const { SANTA_FACE } = __m['festive'];
+const KEY = 'proplab.jinglejump.v1';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); return { best: Number(v.best) || 0, top: Array.isArray(v.top) ? v.top.slice(0, 5) : [] }; } catch { return { best: 0, top: [] }; } };
+const saveScore = sc => { const d = load(), isNew = sc > d.best; d.top.push({ s: sc, d: new Date().toISOString().slice(0, 10) }); d.top.sort((a, b) => b.s - a.s); d.top = d.top.slice(0, 5);
+  if (isNew) d.best = sc; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* this visit */ } return { ...d, isNew }; };
+
+// Sky by height: [height, top colour, bottom colour]
+const SKY = [[0, '#1c2c5a', '#e9a76a'], [1500, '#0b1e3d', '#2d5b7f'], [4000, '#183b6e', '#6f9fd0'], [7500, '#041026', '#0c3b46'], [12000, '#01020a', '#120a2a']];
+const hx = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const A = hx(a), B = hx(b); return `rgb(${A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',')})`; };
+const skyAt = h => { for (let i = SKY.length - 1; i >= 0; i--) if (h >= SKY[i][0]) { const n = SKY[i + 1]; if (!n) return [SKY[i][1], SKY[i][2]]; const t = (h - SKY[i][0]) / (n[0] - SKY[i][0]); return [mix(SKY[i][1], n[1], t), mix(SKY[i][2], n[2], t)]; } return [SKY[0][1], SKY[0][2]]; };
+const zoneName = h => (h < 1500 ? 'Snowy village' : h < 4000 ? 'Pine forest' : h < 7500 ? 'Above the clouds' : h < 12000 ? 'Northern lights' : 'Space!');
+
+function viewGame(root) {
+  if (!document.getElementById('jjcss')) { const st = document.createElement('style'); st.id = 'jjcss'; st.textContent = GAME_CSS; document.head.appendChild(st); }
+  const d0 = load();
+  root.innerHTML = `<section class="gamewrap"><div class="gamehead"><a href="#/sports" class="linkbtn">‹ Main menu</a><b>Jingle Jump</b><span class="xs muted">Best: <b data-gbest>${d0.best}</b></span></div>
+    <div class="gamebox"><canvas id="jjc" aria-label="Jingle Jump game"></canvas>
+      <div class="gameover" data-gstart><div class="gsanta">${SANTA_FACE}</div><h2>Jingle Jump</h2><p>Bounce Santa as high as you can!</p>
+        <ul class="ghelp"><li><b>Move:</b> hold the left or right side of the screen (or tilt, or the arrow keys)</li><li>🍬 Candy canes are steps. Cracked ones snap!</li><li>🎁 Present = super bounce · 🛷 Sleigh = fly · ⭐ Star = +250</li><li>Stomp the grumpy snowballs from above, don't bump into them.</li></ul>
+        <button type="button" class="btn gbtn" data-gplay>Play</button> <button type="button" class="btn gbtn2" data-gtilt>Use tilt</button>
+        ${d0.top.length ? `<p class="xs" style="margin-top:10px">Best scores: ${d0.top.map(t => `<b>${t.s}</b>`).join(' · ')}</p>` : ''}</div></div></section>`;
+  const cv = root.querySelector('#jjc'), box = root.querySelector('.gamebox'), ctx = cv.getContext('2d');
+  let W = 360, H = 600, scale = 1, dpr = 1;
+  const size = () => { const top = box.getBoundingClientRect().top + scrollY; const avail = Math.max(420, innerHeight - (box.getBoundingClientRect().top) - (document.querySelector('nav.tabbar')?.offsetHeight || 0) - 12);
+    const cw = Math.min(box.clientWidth, 520); dpr = Math.min(2, devicePixelRatio || 1); scale = cw / W; H = Math.round(Math.min(avail, cw * 1.9) / scale); cv.style.width = cw + 'px'; cv.style.height = Math.round(H * scale) + 'px';
+    cv.width = Math.round(cw * dpr); cv.height = Math.round(H * scale * dpr); ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0); void top; };
+  size();
+
+  let S = null, raf = 0, keys = { l: false, r: false }, tilt = null, useTilt = false, touchDir = 0, alive = false;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const newPlat = (y, hgt) => { const r = Math.random(), hard = Math.min(1, hgt / 9000);
+    const type = hgt < 250 ? 'n' : r < 0.12 + hard * 0.18 ? 'b' : r < 0.25 + hard * 0.3 ? 'm' : 'n';
+    const p = { x: rnd(8, W - 72), y, w: 64, type, vx: type === 'm' ? rnd(0.8, 1.6 + hard * 1.4) * (Math.random() < 0.5 ? -1 : 1) : 0, broken: false, item: null };
+    if (type !== 'b') { const q = Math.random(); if (q < 0.06) p.item = { k: 'gift' }; else if (q < 0.085 && hgt > 800) p.item = { k: 'sleigh' }; else if (q < 0.17) p.item = { k: 'star' }; }
+    return p; };
+  const reset = () => { S = { x: W / 2 - 18, y: H - 120, vx: 0, vy: -11, cam: 0, best: 0, bonus: 0, plats: [], foes: [], fly: 0, face: 1, parts: [], stars: Array.from({ length: 60 }, () => ({ x: rnd(0, W), y: rnd(0, 4000), r: rnd(0.5, 1.6) })), over: false, t: 0, bestSaved: load().best };
+    let y = H - 40; S.plats.push({ x: W / 2 - 40, y, w: 80, type: 'n', vx: 0, item: null }); while (y > -H) { y -= rnd(48, 70); S.plats.push(newPlat(y, 0)); } };
+  const height = () => Math.max(0, Math.round(-S.cam / 2));
+  const score = () => Math.round(S.best / 2) + S.bonus;
+
+  /* ---- drawing ---- */
+  const cane = (x, y, w, type, broken) => { ctx.save(); ctx.translate(x, y); if (broken) { ctx.globalAlpha = 0.75; }
+    const stripe = type === 'm' ? '#2f9e57' : '#e23b3b';
+    ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(w - 12, 6); ctx.arc(w - 12, 0, 6, Math.PI / 2, -Math.PI / 2, true); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(2, 1.5, w - 14, 9); ctx.clip(); ctx.fillStyle = stripe; for (let sx = -4; sx < w; sx += 9) { ctx.beginPath(); ctx.moveTo(sx, 11); ctx.lineTo(sx + 4, 11); ctx.lineTo(sx + 9, 1); ctx.lineTo(sx + 5, 1); ctx.fill(); } ctx.restore();
+    ctx.strokeStyle = stripe; ctx.lineWidth = 3; ctx.lineCap = 'butt'; ctx.beginPath(); ctx.arc(w - 12, 0, 6, Math.PI * 0.15, -Math.PI * 0.15, true); ctx.stroke();
+    if (type === 'b') { ctx.strokeStyle = '#3a1f14'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(w / 2 - 4, 1); ctx.lineTo(w / 2 + 2, 6); ctx.lineTo(w / 2 - 3, 11); ctx.stroke(); }
+    ctx.restore(); };
+  const gift = (x, y) => { ctx.fillStyle = '#d93636'; ctx.fillRect(x, y, 18, 14); ctx.fillStyle = '#ffd54a'; ctx.fillRect(x + 7, y, 4, 14); ctx.fillRect(x, y + 5, 18, 3); ctx.beginPath(); ctx.arc(x + 5, y - 2, 4, 0, 6.3); ctx.arc(x + 13, y - 2, 4, 0, 6.3); ctx.fill(); };
+  const star = (x, y, r = 8, col = '#ffd54a') => { ctx.fillStyle = col; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); };
+  const sleighIcon = (x, y, s = 1) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = '#c62828'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(22, 2); ctx.quadraticCurveTo(28, 6, 26, 14); ctx.lineTo(2, 14); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffd54a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-2, 18); ctx.lineTo(26, 18); ctx.quadraticCurveTo(32, 18, 32, 12); ctx.stroke(); ctx.restore(); };
+  const deer = (x, y, ph) => { ctx.save(); ctx.translate(x, y + Math.sin(ph) * 3); ctx.fillStyle = '#9b6539'; ctx.beginPath(); ctx.ellipse(0, 0, 11, 5, 0, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.ellipse(11, -5, 4.5, 3.4, -0.4, 0, 6.3); ctx.fill();
+    ctx.strokeStyle = '#d8a46a'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(11, -8); ctx.lineTo(9, -14); ctx.moveTo(13, -8); ctx.lineTo(16, -14); ctx.stroke();
+    ctx.strokeStyle = '#9b6539'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-7, 3); ctx.lineTo(-10 + Math.sin(ph) * 3, 10); ctx.moveTo(6, 3); ctx.lineTo(9 - Math.sin(ph) * 3, 10); ctx.stroke(); ctx.restore(); };
+  const santa = (x, y, face, squash) => { ctx.save(); ctx.translate(x + 18, y + 22); ctx.scale(face, 1 + squash); ctx.translate(-18, -22);
+    ctx.fillStyle = '#2b1c14'; ctx.fillRect(8, 38, 8, 6); ctx.fillRect(20, 38, 8, 6);
+    ctx.fillStyle = '#d92f2f'; ctx.beginPath(); ctx.ellipse(18, 28, 15, 13, 0, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#2b1c14'; ctx.fillRect(4, 27, 28, 4); ctx.fillStyle = '#ffd54a'; ctx.fillRect(15, 26, 6, 6);
+    ctx.fillStyle = '#f6c6a3'; ctx.beginPath(); ctx.arc(18, 12, 8, 0, 6.3); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(9, 13); ctx.quadraticCurveTo(18, 30, 27, 13); ctx.quadraticCurveTo(18, 18, 9, 13); ctx.fill();
+    ctx.fillStyle = '#d92f2f'; ctx.beginPath(); ctx.moveTo(9, 7); ctx.quadraticCurveTo(16, -8, 30, 0); ctx.lineTo(27, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(31, 1, 3, 0, 6.3); ctx.fill(); ctx.fillRect(8, 5, 20, 4);
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(21, 11, 1.3, 0, 6.3); ctx.fill(); ctx.fillStyle = '#e99a86'; ctx.beginPath(); ctx.arc(24, 14, 2, 0, 6.3); ctx.fill(); ctx.restore(); };
+  const foe = (x, y, t) => { ctx.fillStyle = '#eef6ff'; ctx.beginPath(); ctx.arc(x, y, 14, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#9fb7d6'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = '#222'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 8, y - 6); ctx.lineTo(x - 3, y - 4); ctx.moveTo(x + 8, y - 6); ctx.lineTo(x + 3, y - 4); ctx.stroke();
+    ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x - 5, y - 1, 1.8, 0, 6.3); ctx.arc(x + 5, y - 1, 1.8, 0, 6.3); ctx.fill(); ctx.beginPath(); ctx.arc(x, y + 8, 4, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    ctx.fillStyle = '#f08a2a'; ctx.beginPath(); ctx.moveTo(x, y + 1); ctx.lineTo(x + 8 + Math.sin(t / 8) * 1.5, y + 3); ctx.lineTo(x, y + 5); ctx.fill(); };
+  const backdrop = h => { const [a, b] = skyAt(h), g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const night = Math.min(1, h / 3000); if (night > 0) { ctx.fillStyle = '#fff'; for (const s of S.stars) { const yy = ((s.y + h * 0.15) % (H + 40)) - 20; ctx.globalAlpha = night * (0.4 + s.r / 3); ctx.beginPath(); ctx.arc(s.x, yy, s.r, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; }
+    if (h < 2000) { const off = h * 0.5; ctx.globalAlpha = Math.max(0, 1 - h / 2000);
+      ctx.fillStyle = '#eaf3ff'; ctx.beginPath(); ctx.moveTo(0, H - 40 + off); ctx.quadraticCurveTo(W * 0.3, H - 80 + off, W * 0.6, H - 50 + off); ctx.quadraticCurveTo(W * 0.85, H - 30 + off, W, H - 60 + off); ctx.lineTo(W, H + off + 400); ctx.lineTo(0, H + off + 400); ctx.fill();
+      for (const [x, s] of [[30, 1], [70, 0.7], [W - 60, 1.1], [W - 25, 0.8]]) { ctx.save(); ctx.translate(x, H - 60 + off); ctx.scale(s, s); ctx.fillStyle = '#1f6b43'; ctx.beginPath(); ctx.moveTo(0, -46); ctx.lineTo(18, -14); ctx.lineTo(-18, -14); ctx.fill(); ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(22, 4); ctx.lineTo(-22, 4); ctx.fill(); ctx.fillStyle = '#4a2f1a'; ctx.fillRect(-3, 4, 6, 8); ctx.restore(); }
+      ctx.save(); ctx.translate(W / 2 - 30, H - 96 + off); ctx.fillStyle = '#7a3b2a'; ctx.fillRect(0, 0, 50, 34); ctx.fillStyle = '#f3f8ff'; ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(25, -20); ctx.lineTo(56, 2); ctx.fill(); ctx.fillStyle = '#ffd54a'; ctx.fillRect(6, 10, 9, 9); ctx.fillRect(35, 10, 9, 9); ctx.restore(); ctx.globalAlpha = 1; }
+    if (h > 1200 && h < 5200) { const a = Math.min(1, (h - 1200) / 800, (5200 - h) / 800); ctx.globalAlpha = a * 0.55; ctx.fillStyle = '#0d3a2a';
+      for (let i = 0; i < 8; i++) { const x = (i * 57 + 10) % W, yy = ((i * 131 + h * 0.3) % (H + 80)) - 40; ctx.beginPath(); ctx.moveTo(x, yy - 40); ctx.lineTo(x + 16, yy); ctx.lineTo(x - 16, yy); ctx.fill(); } ctx.globalAlpha = 1; }
+    if (h > 3500 && h < 8500) { const a = Math.min(1, (h - 3500) / 900, (8500 - h) / 900); ctx.globalAlpha = a * 0.75; ctx.fillStyle = '#fff';
+      for (let i = 0; i < 6; i++) { const x = (i * 83 + 20) % (W + 60) - 30, yy = ((i * 173 + h * 0.4) % (H + 120)) - 60; ctx.beginPath(); ctx.arc(x, yy, 18, 0, 6.3); ctx.arc(x + 20, yy - 8, 22, 0, 6.3); ctx.arc(x + 44, yy, 16, 0, 6.3); ctx.fill(); } ctx.globalAlpha = 1; }
+    if (h > 6500) { const a = Math.min(1, (h - 6500) / 1500) * (h > 13000 ? Math.max(0, 1 - (h - 13000) / 3000) : 1); for (const [c, o] of [['#3dffa0', 0], ['#5ad2ff', 60], ['#b07aff', 120]]) { ctx.globalAlpha = a * 0.28; ctx.strokeStyle = c; ctx.lineWidth = 26; ctx.beginPath();
+      for (let x = -10; x <= W + 10; x += 12) ctx.lineTo(x, 80 + o + Math.sin(x / 40 + S.t / 50 + o) * 22); ctx.stroke(); } ctx.globalAlpha = 1; }
+    if (h > 11000) { const a = Math.min(1, (h - 11000) / 1500); ctx.globalAlpha = a; ctx.fillStyle = '#f5f0d0'; ctx.beginPath(); ctx.arc(W - 70, 110, 34, 0, 6.3); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.arc(W - 80, 100, 7, 0, 6.3); ctx.arc(W - 58, 124, 5, 0, 6.3); ctx.fill();
+      ctx.fillStyle = '#c86b3a'; ctx.beginPath(); ctx.arc(60, 260, 16, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#e8c79a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(60, 260, 28, 7, -0.3, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; } };
+
+  const draw = () => { const h = height(); backdrop(h); ctx.save(); ctx.translate(0, -S.cam);
+    for (const p of S.plats) { if (p.gone) continue; cane(p.x, p.y, p.w, p.type, p.broken); if (p.item && !p.item.used) { const ix = p.x + p.w / 2 - 9, iy = p.y - 16; if (p.item.k === 'gift') gift(ix, iy); else if (p.item.k === 'star') star(ix + 9, iy + 2 + Math.sin(S.t / 10) * 2); else sleighIcon(ix - 4, iy - 2, 0.8); } }
+    for (const f of S.foes) if (!f.dead) foe(f.x, f.y, S.t);
+    for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.life / 40); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); } ctx.globalAlpha = 1;
+    if (S.fly > 0) { for (let i = 0; i < 4; i++) deer(S.x + 18 + (i % 2 ? 8 : -8), S.y - 30 - Math.floor(i / 2) * 22, S.t / 4 + i); ctx.strokeStyle = '#e8c25a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(S.x + 18, S.y); ctx.lineTo(S.x + 18, S.y - 26); ctx.stroke(); sleighIcon(S.x - 2, S.y + 30, 1.2); }
+    santa(S.x, S.y, S.face, S.squash || 0); ctx.restore();
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 0, W, 30); ctx.fillStyle = '#fff'; ctx.font = 'bold 16px -apple-system,system-ui,sans-serif'; ctx.textBaseline = 'middle'; ctx.fillText(`${score()}`, 10, 15);
+    ctx.font = '12px -apple-system,system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillText(`${zoneName(h)} · Best ${S.bestSaved}`, W - 10, 15); ctx.textAlign = 'left'; };
+
+  /* ---- physics ---- */
+  const step = dt => { if (S.over) return; S.t += dt; const h = height();
+    const dir = useTilt && tilt != null ? Math.max(-1, Math.min(1, tilt / 22)) : (keys.l ? -1 : 0) + (keys.r ? 1 : 0) + touchDir;
+    S.vx += (dir * 6.2 - S.vx) * Math.min(1, 0.22 * dt); if (Math.abs(dir) > 0.1) S.face = dir > 0 ? 1 : -1;
+    S.x += S.vx * dt; if (S.x > W - 6) S.x = -30; if (S.x < -30) S.x = W - 6;
+    if (S.fly > 0) { S.fly -= dt; S.vy = -15; if (Math.random() < 0.5) S.parts.push({ x: S.x + rnd(0, 36), y: S.y + 48, vx: rnd(-1, 1), vy: rnd(1, 3), life: 30, c: ['#ffd54a', '#fff', '#ff4d4d'][Math.floor(rnd(0, 3))] }); }
+    else S.vy = Math.min(14, S.vy + 0.42 * dt);
+    const py = S.y; S.y += S.vy * dt; S.squash = Math.max(0, (S.squash || 0) - 0.02 * dt);
+    for (const p of S.plats) { if (p.type === 'm') { p.x += p.vx * dt; if (p.x < 4 || p.x > W - p.w - 4) p.vx *= -1; } if (p.broken) { p.y += 6 * dt; } }
+    if (S.vy > 0 && S.fly <= 0) for (const p of S.plats) { if (p.broken || p.gone) continue; const feet = S.y + 44, pf = py + 44;
+      if (pf <= p.y + 4 && feet >= p.y && S.x + 30 > p.x && S.x + 6 < p.x + p.w) {
+        if (p.type === 'b') { p.broken = true; for (let i = 0; i < 8; i++) S.parts.push({ x: p.x + rnd(0, p.w), y: p.y, vx: rnd(-2, 2), vy: rnd(-2, 1), life: 34, c: i % 2 ? '#e23b3b' : '#fff' }); continue; }
+        S.y = p.y - 44; S.vy = -11.6; S.squash = 0.18;
+        if (p.item && !p.item.used) { const k = p.item.k; if (k === 'gift') { S.vy = -21; p.item.used = true; burst(p.x + p.w / 2, p.y - 10, '#ffd54a'); } else if (k === 'sleigh') { S.fly = 150; p.item.used = true; } }
+        break; } }
+    for (const p of S.plats) if (p.item && p.item.k === 'star' && !p.item.used) { const ix = p.x + p.w / 2, iy = p.y - 14; if (Math.abs(S.x + 18 - ix) < 22 && Math.abs(S.y + 22 - iy) < 28) { p.item.used = true; S.bonus += 250; burst(ix, iy, '#ffd54a'); } }
+    for (const f of S.foes) { if (f.dead) continue; f.x += f.vx * dt; if (f.x < 16 || f.x > W - 16) f.vx *= -1; f.y += Math.sin(S.t / 20 + f.ph) * 0.4;
+      if (Math.abs(S.x + 18 - f.x) < 26 && Math.abs(S.y + 22 - f.y) < 30) { if (S.fly > 0 || (S.vy > 0 && S.y + 30 < f.y)) { f.dead = true; S.vy = -13; S.bonus += 150; burst(f.x, f.y, '#eaf6ff'); } else { S.vy = 4; S.hit = true; } } }
+    for (const q of S.parts) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 0.15 * dt; q.life -= dt; } S.parts = S.parts.filter(q => q.life > 0);
+    const target = S.y - H * 0.42; if (target < S.cam) S.cam = target; S.best = Math.max(S.best, -S.cam);
+    let top = Math.min(...S.plats.map(p => p.y)); while (top > S.cam - 80) { const gap = rnd(46, 64 + Math.min(52, h / 160)); top -= gap; S.plats.push(newPlat(top, h)); if (h > 1800 && Math.random() < Math.min(0.12, h / 60000)) S.foes.push({ x: rnd(30, W - 30), y: top - 40, vx: rnd(-1.2, 1.2), ph: rnd(0, 6) }); }
+    S.plats = S.plats.filter(p => p.y < S.cam + H + 60); S.foes = S.foes.filter(f => f.y < S.cam + H + 60);
+    if (S.y > S.cam + H + 40 || (S.hit && S.y > S.cam + H)) gameOver(); };
+  const burst = (x, y, c) => { for (let i = 0; i < 14; i++) S.parts.push({ x, y, vx: rnd(-3, 3), vy: rnd(-4, 1), life: 40, c }); };
+
+  let last = 0;
+  const loop = t => { if (!alive) return; const dt = Math.min(2.5, (t - (last || t)) / 16.7); last = t; step(dt); draw(); raf = requestAnimationFrame(loop); };
+  const ov = root.querySelector('.gameover');
+  const start = () => { reset(); ov.hidden = true; alive = true; last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); };
+  function gameOver() { if (S.over) return; S.over = true; alive = false; cancelAnimationFrame(raf); const sc = score(), r = saveScore(sc); root.querySelector('[data-gbest]').textContent = r.best;
+    ov.innerHTML = `<div class="gsanta">${SANTA_FACE}</div><h2>${r.isNew ? '🎉 New high score! 🎉' : 'Ho ho oh no!'}</h2><p class="gscore">${sc}</p><p>You reached: <b>${esc(zoneName(height()))}</b></p>
+      <p>${r.isNew ? 'Your best ever!' : `Best: <b>${r.best}</b>`}</p>${r.top.length ? `<ol class="gtop">${r.top.map(t => `<li><b>${t.s}</b> <span class="xs muted">${esc(t.d)}</span></li>`).join('')}</ol>` : ''}
+      <button type="button" class="btn gbtn" data-gplay>Play again</button>`; ov.classList.toggle('newbest', r.isNew); ov.hidden = false; }
+
+  /* ---- controls ---- */
+  const kd = e => { if (e.key === 'ArrowLeft') keys.l = true; if (e.key === 'ArrowRight') keys.r = true; if (alive && /Arrow/.test(e.key)) e.preventDefault(); };
+  const ku = e => { if (e.key === 'ArrowLeft') keys.l = false; if (e.key === 'ArrowRight') keys.r = false; };
+  const tdir = e => { const t = e.touches && e.touches[0]; if (!t) { touchDir = 0; return; } const r = cv.getBoundingClientRect(); touchDir = t.clientX < r.left + r.width / 2 ? -1 : 1; };
+  const or = e => { if (e.gamma != null) tilt = e.gamma; };
+  addEventListener('keydown', kd); addEventListener('keyup', ku); addEventListener('deviceorientation', or);
+  cv.addEventListener('touchstart', e => { e.preventDefault(); tdir(e); }, { passive: false }); cv.addEventListener('touchmove', e => { e.preventDefault(); tdir(e); }, { passive: false });
+  cv.addEventListener('touchend', e => { tdir(e); }); cv.addEventListener('touchcancel', () => { touchDir = 0; });
+  cv.addEventListener('mousedown', e => { const r = cv.getBoundingClientRect(); touchDir = e.clientX < r.left + r.width / 2 ? -1 : 1; }); addEventListener('mouseup', () => { touchDir = 0; });
+  root.addEventListener('click', async e => { if (e.target.closest('[data-gplay]')) start();
+    const tb = e.target.closest('[data-gtilt]'); if (tb) { try { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') { const p = await DeviceOrientationEvent.requestPermission(); useTilt = p === 'granted'; } else useTilt = true; } catch { useTilt = false; }
+      tb.textContent = useTilt ? 'Tilt: on ✓' : 'Tilt not available'; } });
+  const onResize = () => { size(); if (S && !alive) draw(); }; addEventListener('resize', onResize);
+  const pause = () => { if (document.hidden && alive) { alive = false; cancelAnimationFrame(raf); ov.innerHTML = '<h2>Paused</h2><button type="button" class="btn gbtn" data-gresume>Carry on</button>'; ov.hidden = false; } };
+  document.addEventListener('visibilitychange', pause);
+  root.addEventListener('click', e => { if (e.target.closest('[data-gresume]')) { ov.hidden = true; alive = true; last = 0; raf = requestAnimationFrame(loop); } });
+  const cleanup = () => { alive = false; cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', ku); removeEventListener('deviceorientation', or); removeEventListener('resize', onResize); document.removeEventListener('visibilitychange', pause); removeEventListener('hashchange', cleanup); };
+  addEventListener('hashchange', cleanup);
+  reset(); draw();
+  window.__JJ = { state: () => S, start, alive: () => alive, step, setDir: d => { touchDir = d; } }; // for the automatic checks
+}
+
+const GAME_CSS = `
+.gamewrap{max-width:540px;margin:0 auto}
+.gamehead{padding-right:36px;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 8px}.gamehead b{font-size:20px;color:#ffd54a}
+.gamebox{position:relative;border-radius:16px;overflow:hidden;border:2px solid #ffd54a;box-shadow:0 0 24px rgba(255,213,74,.25);touch-action:none;-webkit-user-select:none;user-select:none}
+#jjc{display:block;width:100%}
+.gameover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:18px;background:rgba(6,10,24,.78);color:#fff;overflow:auto}
+.gameover[hidden]{display:none}
+.gameover h2{margin:4px 0;color:#ffd54a}.gameover .gsanta svg{width:110px;height:110px}
+.gscore{font-size:46px;font-weight:900;margin:0;line-height:1.1}
+.ghelp{text-align:left;font-size:14px;margin:8px 0 12px;padding-left:18px}.ghelp li{margin:3px 0}
+.gtop{text-align:left;margin:6px 0 12px}
+.gbtn{background:#d92f2f;border-color:#ffd54a;color:#fff;font-weight:800;font-size:18px;padding:10px 28px}.gbtn2{margin-top:8px}
+.gameover.newbest h2{animation:newbest .6s ease-in-out infinite alternate}
+@keyframes newbest{from{transform:scale(1)}to{transform:scale(1.08)}}
+`;
+
+return { viewGame, GAME_CSS };
 })();
 __m['glossary'] = (() => {
 // Plain-English glossary (redesign, 21 Oct 2026). gl(key) gives a small tappable term that opens the shared anchored bubble (info.js).
@@ -14616,6 +14984,8 @@ const { viewNflRecommended } = __m['v-nfl-recommended'];
 const { viewNflFinder } = __m['v-nfl-finder'];
 const { viewNflPerformance, viewNflEv } = __m['v-nfl-model'];
 const { viewSports } = __m['v-sports'];
+const { mountFestive } = __m['festive'];
+const { viewGame } = __m['game-jingle'];
 const { viewStart } = __m['v-start'];
 const { viewResearch } = __m['v-research'];
 const { viewNbaValue, usValuePage } = __m['v-nba-value'];
@@ -14663,6 +15033,7 @@ hooks.getJson = getJson; // for pages that need another sport's data too (the Ac
 function where() {
   const r = route();
   if (r.name === 'sports' || r.name === 'home') return { sport: null, page: 'sports', r };
+  if (r.name === 'jinglejump') return { sport: null, page: 'game', r }; /* Update 145: the festive game */
   if (r.name === 'nfl' || r.name === 'nba') { const [page = 'home', ...rest] = (r.arg || '').split('/'); return { sport: r.name, page: page || 'home', arg: decodeURIComponent(rest.join('/')), r }; }
   if (r.name === 'about') return { sport: getSport() || 'football', page: 'about', r };
   return { sport: 'football', page: r.name, arg: r.arg, r };
@@ -14680,6 +15051,7 @@ function shell() {
     <div class="topctl" id="topctl"></div><div class="bankslot" id="bankslot"></div><nav class="tabbar" id="nav" aria-label="Main"></nav></div></header><main id="view"></main>
   <footer class="site"><p>PropLab publishes statistics for research. It does not give betting tips, and past results do not predict future ones. Figures come from the sources listed on <a href="#/about">Data &amp; sources</a>; check them before relying on them. 18+. Gambling support: <a href="https://www.begambleaware.org" target="_blank" rel="noopener">BeGambleAware.org</a> · 0808 8020 133.</p><p class="tzset"><label for="tzsel">Times shown in</label> <select id="tzsel" class="in" aria-label="Time zone for kick-off times"></select> <label for="oddsel">Odds shown as</label> <select id="oddsel" class="in" aria-label="Odds format">${ODDS_FORMATS.map(([v, l]) => `<option value="${v}" ${v === oddsFmt() ? 'selected' : ''}>${l}</option>`).join('')}</select></p><p class="xs muted updline">Version <span data-build></span> · <button type="button" class="linkbtn" data-updcheck>Check for updates</button> <span data-updmsg role="status"></span></p></footer>`);
   mountBankBox();
+  mountFestive();
   lockGate();
   drawTz();
   // Back to top (owner request 26 Oct): appears while scrolling DOWN a long page, hides at once on any upward scroll or near the top;
@@ -14758,7 +15130,7 @@ async function render() {
   // Matches Used (owner request 21 Oct, late): a new visit starts on All Games (v-hiwi.js), and the choice is now KEPT while the visitor
   // moves between pages (it used to reset on every page). It is still never saved on the device.
   chrome(w); slipRoute(w);
-  document.title = w.page === 'sports' ? 'PropLab – choose a sport' : `${TITLES[w.page] || 'PropLab'} · ${SPORTS[w.sport].label} – PropLab`;
+  document.title = w.page === 'game' ? 'Jingle Jump – PropLab' : w.page === 'sports' ? 'PropLab – choose a sport' : `${TITLES[w.page] || 'PropLab'} · ${SPORTS[w.sport].label} – PropLab`;
   if (note) { root.insertAdjacentHTML('afterbegin', `<div class="banner info switchnote">${esc(note)}</div>`); }
   { const fp = fpNav(w); if (fp) root.insertAdjacentHTML('beforeend', fp); }
   if (w.page === 'value' && hooks.ret && hooks.ret.sport === (w.sport || 'football')) root.insertAdjacentHTML('beforeend', '<button type="button" class="btn rsback" data-backres><b>← Back to results</b></button>');
@@ -14776,7 +15148,7 @@ async function render() {
       const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nba'), acca: x => viewAcca(x, 'nba'), form: x => viewHitRates(x, 'nba'), bb: x => viewBuilders(x, 'nba'), saved: x => viewSaved(x, 'nba'), strict: x => { setStrict('nba', true); return viewRecommended(x, 'nba'); }, singles: x => viewRecommended(x, 'nba'), teams: x => viewRecommended(x, 'nba', { teams: true }), research: x => viewResearch(x, 'nba', w.arg), start: x => viewStart(x, 'nba'), value: x => viewNbaValue(x, w.r), search: viewNbaSearch, player: x => viewNbaPlayer(x, w.arg), fixtures: viewNbaFixtures, hiwi: x => viewHiwi(x, w.r, 'nba'), finder: x => viewNbaFinder(x, w.r), plays: x => viewNbaPlays(x, w.r), matchups: x => viewNbaMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNbaFixtures;
       await V(body); return finish();
     }
-    if (!w.sport) return void viewSports(body);
+    if (!w.sport) return void (w.page === 'game' ? viewGame(body) : viewSports(body));
     if (w.sport === 'nfl') {
       const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nfl'), acca: x => viewAcca(x, 'nfl'), form: x => viewHitRates(x, 'nfl'), bb: x => viewBuilders(x, 'nfl'), saved: x => viewSaved(x, 'nfl'), strict: x => { setStrict('nfl', true); return viewRecommended(x, 'nfl'); }, singles: x => viewRecommended(x, 'nfl'), teams: x => viewRecommended(x, 'nfl', { teams: true }), research: x => viewResearch(x, 'nfl', w.arg), start: x => viewStart(x, 'nfl'), home: viewNflHome, search: viewNflSearch, player: x => viewNflPlayer(x, w.arg), team: x => viewNflTeam(x, w.arg), fixtures: viewNflFixtures, plays: viewNflRecommended, hiwi: x => viewHiwi(x, w.r, 'nfl'), finder: viewNflFinder, value: x => usValuePage(x, w.r, 'nfl') /* the model calculator (viewNflEv) is hidden with Model Picks */, picks: viewNflRecommended, performance: viewNflPerformance, matchups: x => viewNflMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNflHome;
       await V(body); return finish();
