@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="0427057aa568">
+<meta name="proplab-build" content="774a592e18fe">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1150,20 +1150,36 @@ const CAP_NOTE = 'The 2.00u cap is per selection, not a daily limit: several 2.0
 
 return { KELLY_FRACTION, KELLY_DENOMS, kellyDenom, UNIT_PCT, MAX_UNITS, kellyUnits, fmtU, unitsText, KELLY_NOTE, CAP_NOTE };
 })();
+__m['evwarn'] = (() => {
+// Update 142 (owner, 7 Dec): "a setting in the top right corner to set my own max %". It never hides a play: any EV above it just
+// gets a warning (on the card and in the stake pop-up). Default 8%. Kept on this device.
+const KEY = 'proplab.evwarn.v1';
+const EVWARN_DEFAULT = 8;
+const getEvWarn = () => { try { const v = Number(localStorage.getItem(KEY)); return v > 0 && v <= 500 ? v : EVWARN_DEFAULT; } catch { return EVWARN_DEFAULT; } };
+const setEvWarn = v => { try { localStorage.setItem(KEY, String(v)); } catch { /* this visit only */ } };
+const fmt = v => (Math.round(v * 10) / 10).toString();
+const evWarnTxt = (p, dec) => { if (!(dec > 1) || !(p > 0)) return ''; const ev = (p * dec - 1) * 100, m = getEvWarn();
+  return ev > m + 1e-9 ? `EV ${ev.toFixed(1)}% is over your ${fmt(m)}% warning level, so it may be unreliable. Check the news first (minutes, line-up, injuries).` : ''; };
+
+return { EVWARN_DEFAULT, getEvWarn, setEvWarn, evWarnTxt };
+})();
 __m['bankbox'] = (() => {
 // Update 118 (owner, 21 Nov): a small tab at the top right. Tap it to open the Kelly fraction and the £ per unit.
 // Kelly: 1/20, 1/15, 1/10 (default 1/10), kept on this device and used by every unit figure (kelly.js).
 // £ per unit: default £10. Units stay 1% of bankroll as before; this only sets what a unit is worth in £.
 const { kellyDenom, KELLY_DENOMS } = __m['kelly'];
+const { getEvWarn, setEvWarn } = __m['evwarn'];
 const FKEY = 'proplab.kelly.v1', UKEY = 'proplab.unitgbp.v1';
 const getUnitGbp = () => { try { const v = Number(localStorage.getItem(UKEY)); return v > 0 ? v : 10; } catch { return 10; } };
 const pnl = el => {
   const d = kellyDenom(), u = getUnitGbp(), open = el.dataset.open === '1';
-  el.innerHTML = `<button type="button" class="stk-tab" aria-expanded="${open}" aria-controls="stkpanel" aria-label="Kelly 1/${d}, £${u} a unit. Tap to change"><span class="stk-w">Kelly </span>1/${d}<span class="stk-w"> · £${u} a unit</span></button>
+  el.innerHTML = `<button type="button" class="stk-tab" aria-expanded="${open}" aria-controls="stkpanel" aria-label="Kelly 1/${d}, £${u} a unit, EV warning above ${getEvWarn()}%. Tap to change"><span class="stk-w">Kelly </span>1/${d}<span class="stk-w"> · £${u} a unit</span> · ⚠${getEvWarn()}%</button>
     <div class="stk-panel" id="stkpanel" ${open ? '' : 'hidden'}>
       <p class="stk-h">Kelly fraction</p>
       <div class="stk-seg">${KELLY_DENOMS.slice().reverse().map(n => `<button type="button" data-kd="${n}" class="${n === d ? 'on' : ''}" aria-pressed="${n === d}">1/${n}</button>`).join('')}</div>
       <label class="stk-u">£ per unit <input id="unitin" type="number" min="1" step="1" value="${u}" aria-label="£ per unit"></label>
+      <label class="stk-u">Warn me when EV is over <input id="evwin" type="number" min="1" max="500" step="0.5" inputmode="decimal" value="${getEvWarn()}" aria-label="EV warning level in %"> %</label>
+      <p class="stk-note">Plays over it are still shown; they just get a warning (on the play and when you add the bet).</p>
       <p class="stk-note">1u = 1% of your bankroll. The Kelly fraction and £ per unit are kept on this device.</p></div>`;
 };
 const refresh = () => setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0);
@@ -1177,6 +1193,7 @@ function mountBankBox() {
     pnl(el); refresh();
   });
   el.addEventListener('change', e => {
+    if (e.target.id === 'evwin') { const v = Number(e.target.value); if (v > 0 && v <= 500) { setEvWarn(v); setTimeout(() => { pnl(el); refresh(); }, 0); } return; }
     if (e.target.id !== 'unitin') return;
     const v = Number(e.target.value); if (!(v > 0)) return;
     try { localStorage.setItem(UKEY, String(v)); } catch { /* this visit only */ }
@@ -7208,6 +7225,7 @@ const { knownPlayers, loadPlayerRows, store } = __m['data'];
 const { PLAYER_MARKETS } = __m['markets'];
 const { normTeam } = __m['teams'];
 const { fixtureId } = __m['util'];
+const { evWarnTxt } = __m['evwarn'];
 
 const NFL_SKIP = new Set(['k.fg', 'k.xp']);
 const stOf = (def, L, side) => ({ line: def.binary ? 0.5 : L, side: def.binary ? (side === 'under' ? 'no' : 'yes') : side, userLine: true, userSide: true, persp: 'h', per: 'all' });
@@ -7486,7 +7504,7 @@ function valueVerdict(p, dec, ref) {
   if (dec > S.maxOdds + 1e-9) return { ok: false, why: `your odds are above ${S.maxOdds.toFixed(2)}: a price that long usually means the bookmaker knows something (check the news)` };
   { const g = gapPass(p, ref > 1 && ref < dec ? 1 / ref : imp); if (g) return g; } const viaRef = ref > 1 && ref < dec && overGap(p, imp); /* Update 103: the gap is checked against the shortest price you have seen */
   if (edge < S.edge - 1e-9) return { ok: false, why: `edge ${(edge * 100).toFixed(1)} pts (model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds); it needs ${Math.round(S.edge * 100)}+ pts` };
-  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts, EV +${(ev * 100).toFixed(0)}%. ${gw}` }; }
+  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts. ${gw}` }; }
   if (ev > S.evCheck) return { ok: true, warn: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts, EV +${(ev * 100).toFixed(0)}%: unusually big. Check the news (minutes, line-up, role) first; if nothing explains the price, back it at half stake` };
   return { ok: true, viaRef, why: `edge ${(edge * 100).toFixed(1)} pts (model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds)` };
 }
@@ -7501,7 +7519,7 @@ const overGap = (p, imp) => Math.round(p * 100) - Math.round(imp * 100) > Math.r
    there to catch a wrong model, and other bookmakers' shorter prices show the model isn't the outlier, so you can give it the shortest price
    seen elsewhere; EV still uses your own odds. */
 const gapPass = () => null; /* Update 141: never a Pass */
-const gapWarnTxt = (p, dec) => (dec > 1 && overGap(p, 1 / dec) ? `The model (${Math.round(p * 100)}%) is ${Math.round(p * 100) - Math.round(100 / dec)} points above your price (${Math.round(100 / dec)}%). Bookmakers are rarely that far out, so check the news first (minutes, line-up, injuries). If nothing explains it, it's a big edge.` : '');
+const gapWarnTxt = (p, dec) => evWarnTxt(p, dec); /* Update 142 (owner): the warning is on EV, at the level set in the top right (default 8%) */
 /** The strict verdict for a price: { ok, warn, why }. p = the model chance, dec = your odds (decimal). */
 function strictVerdict(p, dec, ref) { // Update 89 (owner, 14 Nov): one rule. EV+ at your odds (inside 1.70-3.00) = Back it; otherwise Pass.
   const S = STRICT, imp = 1 / dec, ev = p * dec - 1;
@@ -7510,10 +7528,9 @@ function strictVerdict(p, dec, ref) { // Update 89 (owner, 14 Nov): one rule. EV
   if (ev <= 0) return { ok: false, why: `not EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds` };
   if (ev < S.minEV - 1e-9) return { ok: false, why: `EV ${(ev * 100).toFixed(1)}%: under the ${Math.round(S.minEV * 100)}% minimum` };
   /* Update 117 (owner, 21 Nov): 6% maximum. Edges above this lost in the owner's own log, so they are not shown. */
-  const overMax = ev > 0.06 + 1e-9; /* Update 117: over 6% is still shown, with a warning that it may be unreliable */
+  /* Update 142: the fixed 6% is now your own level (top right) */ /* Update 117: over 6% is still shown, with a warning that it may be unreliable */
   { const g = gapPass(p, ref > 1 && ref < dec ? 1 / ref : imp); if (g) return g; } const viaRef = ref > 1 && ref < dec && overGap(p, imp); /* Update 103: the gap is checked against the shortest price you have seen */
-  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `EV+ ${(ev * 100).toFixed(1)}%. ${gw}` }; }
-  if (overMax) return { ok: true, warn: true, viaRef, why: `EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds. EV ${(ev * 100).toFixed(1)}% is over the 6% maximum, so this may be unreliable. Check the news first.` };
+  { const gw = gapWarnTxt(p, dec); if (gw) return { ok: true, warn: true, gapWarn: true, viaRef, why: `EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds. ${gw}` }; } /* Update 142: replaces the fixed 6% */
   return { ok: true, viaRef, why: `EV+: model ${(p * 100).toFixed(0)}% v ${(imp * 100).toFixed(0)}% in your odds${ev > S.evCheck ? '. A big gap: the stake (on the model + bookmaker blend) is already cut down for it' : ''}` };
 }
 /** The shortest odds that pass the strict rules for a model chance. */
@@ -9048,7 +9065,7 @@ const bbWindow = p => ({ lo: Math.max(BB_STRICT.minOdds, Math.ceil(100 * (1 + BB
 function bbVerdict(p, dec) { const ev = p * dec - 1, imp = 1 / dec;
   if (dec < BB_STRICT.minOdds - 1e-9) return { ok: false, why: `your odds are below ${BB_STRICT.minOdds.toFixed(2)}` };
   if (ev < BB_STRICT.minEV - 1e-9) return { ok: false, why: `EV ${(ev * 100).toFixed(1)}%: under the ${Math.round(BB_STRICT.minEV * 100)}% minimum` };
-  if (overGap(p, imp)) return { ok: true, warn: true, gapWarn: true, why: `EV +${(ev * 100).toFixed(1)}% at ${dec.toFixed(2)}. ${gapWarnTxt(p, dec)}` }; /* Update 141: a warning, not a Pass */
+  if (gapWarnTxt(p, dec)) return { ok: true, warn: true, gapWarn: true, why: `At ${dec.toFixed(2)}: ${gapWarnTxt(p, dec)}` }; /* Update 142: warning on EV above your level */
   return { ok: true, why: `EV +${(ev * 100).toFixed(1)}% at ${dec.toFixed(2)}` }; }
 const KEY = 'proplab.builders.v1';
 let F = null; const CACHE = new Map();
@@ -9092,7 +9109,7 @@ async function viewBuilders(root, sport) {
       <div class="strictbox${f.strict ? ' on' : ''}" data-bbstrictbox><label class="hcheck strictlbl"><input type="checkbox" data-bbstrict ${f.strict ? 'checked' : ''}> <b>Strict builders</b> <span class="xs muted">(only the best doubles and trebles)</span></label>
         <details class="xs"><summary>The rules</summary><ol class="strictrules"><li>Every leg: 65%+, Strong evidence, and he's hit it in ${Math.round(STRICT.minHit * 10)}+ of 10 this season and in his last 10. No steals or blocks legs (not yet checked against real prices).</li>
         <li>The double or treble comes in ${Math.round(BB_STRICT.minCombo * 100)}%+ of the time (lower than a single needs, as both legs have to land).</li>
-        <li>Type the bookmaker's builder price: <b>Back it</b> at ${BB_STRICT.minOdds.toFixed(2)} or longer with ${Math.round(BB_STRICT.minEV * 100)}%+ EV; a warning if the model is more than ${Math.round(MARKET_GAP * 100)} points above the price. Each one shows the range of odds worth backing.</li></ol></details></div>`; };
+        <li>Type the bookmaker's builder price: <b>Back it</b> at ${BB_STRICT.minOdds.toFixed(2)} or longer with ${Math.round(BB_STRICT.minEV * 100)}%+ EV; a warning when EV is over your warning level (top right). Each one shows the range of odds worth backing.</li></ol></details></div>`; };
   const legTxt = l => `${esc(l.c.name)}: ${esc(ladderName(l.c, l.r))} <span class="muted">(${(l.r.p * 100).toFixed(0)}%, ${esc(l.r.conf.label)})</span>`;
   const priceBox = (id, cb) => { const txt = ODDS.get(bbSig(cb)) || '', od = txt ? parseIn(txt) : null; let o = '<span class="xs muted">Type the bookmaker\'s bet-builder price for the EV and a stake.</span>';
     if (od && od.dec && f.strict && !cb.own) { const Dd = od.exact ?? od.dec, v = bbVerdict(cb.p, Dd); if (!v.ok && !v.gap) return `<div class="hrodds" data-bbbox="${esc(id)}"><label class="field" style="margin:0"><span>Bookmaker's bet-builder odds</span><input class="in" data-bbodds inputmode="text" autocomplete="off" placeholder="${esc(PLACEHOLDER[oddsFmt()] || PLACEHOLDER.dec)}" value="${esc(txt)}"></label><div class="small" data-bbout aria-live="polite"><div class="sverdict pass" data-sverdict="pass">✕ Pass: ${esc(v.why)}</div></div></div>`; }
@@ -10482,7 +10499,7 @@ async function viewRecommended(root, sport, how = {}) { /* Update 124: how.teams
           <li>Not poor against tonight's opponent (under ${Math.round(STRICT.oppPoor * 100)}% over ${STRICT.oppN}+ meetings), not just back from an injury, and not on the injury report.</li>
           <li>Every play that passes the rules is shown, including several from the same player or game.</li>
           <li>Type your odds and each play says <b>Back it</b> or <b>Pass</b>, nothing in between: <b>Back it</b> when it is at least ${Math.round(STRICT.minEV * 100)}% EV at your odds (${STRICT.minOdds.toFixed(2)}–${STRICT.maxOdds.toFixed(2)}), at the stake shown. Under ${Math.round(STRICT.minEV * 100)}% EV is a Pass. The model's figures are corrected for the early season (tested on this season's games: strict picks came in 60% of the time).</li>
-          <li>A big gap is a warning, not a Pass: if the model is more than ${Math.round(MARKET_GAP * 100)} points above your price, the play still says Back it, with a warning to check the news first (and the same warning pops up when you add the bet).</li>
+          <li>Nothing is hidden or a Pass for looking too good: if EV at your odds is over your warning level (set in the top right, default 8%), it still says Back it, with a warning to check the news first (the same warning pops up when you add the bet).</li>
         </ol><p class="xs muted" style="margin:4px 0 0">Your games, side (over / under), markets and minimum minutes still apply. The other filters are replaced by these rules while it's ticked.</p></details></div>
       <div class="strictbox valuebox${s.f.value ? ' on' : ''}" data-valuebox><label class="hcheck strictlbl"><input type="checkbox" data-rvalue ${s.f.value ? 'checked' : ''}> <b>Value at 2.0+</b> <span class="xs muted">(about a coin flip or better, on lines you can often get at 2.0 or longer)</span></label>
         <details class="xs"><summary>The rules</summary><ol class="strictrules">
