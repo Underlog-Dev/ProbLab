@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="3fb7c871af03">
+<meta name="proplab-build" content="f185a316057f">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -14542,7 +14542,7 @@ function viewGame(root) {
   root.innerHTML = `<section class="gamewrap"><div class="gamehead"><a href="#/sports" class="linkbtn">‹ Main menu</a><b>Jingle Jump</b><span class="xs muted">Best: <b data-gbest>${d0.best}</b></span></div>
     <div class="gamebox"><canvas id="jjc" aria-label="Jingle Jump game"></canvas>
       <div class="gameover" data-gstart><div class="gsanta">${SANTA_FACE}</div><h2>Jingle Jump</h2><p>Bounce Santa as high as you can!</p>
-        <ul class="ghelp"><li><b>Move:</b> hold the left or right side of the screen (or tilt, or the arrow keys)</li><li>🍬 Candy canes are steps. <b style="color:#6fb0ff">Blue cracked ones snap!</b> Green ones slide.</li><li>🎁 Present = super bounce · 🛷 Sleigh = fly · ⭐ Star = +250</li><li>Stomp the grumpy snowballs from above, don't bump into them.</li></ul>
+        <ul class="ghelp"><li><b>Move:</b> hold the left or right side of the screen (or tilt, or the arrow keys)</li><li>🍬 Candy canes are steps. <b style="color:#6fb0ff">Blue cracked ones give you one bounce, then snap!</b> Green ones slide.</li><li>🎁 Present = super bounce · 🛷 Sleigh = fly · ⭐ Star = +250</li><li>Stomp the grumpy snowballs from above, don't bump into them.</li></ul>
         <button type="button" class="btn gbtn" data-gplay>Play</button> <button type="button" class="btn gbtn2" data-gtilt>Use tilt</button>
         ${d0.top.length ? `<p class="xs" style="margin-top:10px">Best scores: ${d0.top.map(t => `<b>${t.s}</b>`).join(' · ')}</p>` : ''}</div></div></section>`;
   const cv = root.querySelector('#jjc'), box = root.querySelector('.gamebox'), ctx = cv.getContext('2d');
@@ -14565,7 +14565,7 @@ function viewGame(root) {
   const score = () => Math.round(S.best / 2) + S.bonus;
 
   /* ---- drawing ---- */
-  const cane = (x, y, w, type, broken) => { ctx.save(); ctx.translate(x, y); if (broken) { ctx.globalAlpha = 0.75; }
+  const cane = (x, y, w, type, broken, cracked) => { ctx.save(); ctx.translate(x, y); if (broken) { ctx.globalAlpha = 0.75; }
     const stripe = type === 'm' ? '#2f9e57' : type === 'b' ? '#1e6fe8' : '#e23b3b'; /* Update 146: breaking canes are blue */
     ctx.lineCap = 'round'; ctx.lineWidth = 9; ctx.strokeStyle = type === 'b' ? '#cfe4ff' : '#fff'; ctx.beginPath(); ctx.moveTo(6, 6); ctx.lineTo(w - 12, 6); ctx.arc(w - 12, 0, 6, Math.PI / 2, -Math.PI / 2, true); ctx.stroke();
     ctx.save(); ctx.beginPath(); ctx.rect(2, 1.5, w - 14, 9); ctx.clip(); ctx.fillStyle = stripe; for (let sx = -4; sx < w; sx += 9) { ctx.beginPath(); ctx.moveTo(sx, 11); ctx.lineTo(sx + 4, 11); ctx.lineTo(sx + 9, 1); ctx.lineTo(sx + 5, 1); ctx.fill(); } ctx.restore();
@@ -14573,6 +14573,8 @@ function viewGame(root) {
     if (type === 'b') { const c = w / 2 - 6; /* a bold zig-zag crack right through the cane, with a dark gap */
       ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#08142e'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(c - 3, -1); ctx.lineTo(c + 3, 3); ctx.lineTo(c - 2, 7); ctx.lineTo(c + 4, 13); ctx.stroke();
       ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c + 1, 5); ctx.lineTo(c + 8, 3); ctx.moveTo(c - 1, 8); ctx.lineTo(c - 8, 10); ctx.stroke();
+      if (cracked) { const c2 = w / 2 + 12; ctx.strokeStyle = '#08142e'; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(c2 + 2, -1); ctx.lineTo(c2 - 3, 4); ctx.lineTo(c2 + 3, 8); ctx.lineTo(c2 - 2, 13); ctx.stroke();
+        ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(c - 6, 1); ctx.lineTo(c2 + 6, 11); ctx.stroke(); }
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.globalAlpha *= 0.7; ctx.beginPath(); ctx.moveTo(c - 1.5, -1); ctx.lineTo(c + 4.5, 3); ctx.lineTo(c - 0.5, 7); ctx.lineTo(c + 5.5, 13); ctx.stroke(); }
     ctx.restore(); };
   const gift = (x, y) => { ctx.fillStyle = '#d93636'; ctx.fillRect(x, y, 18, 14); ctx.fillStyle = '#ffd54a'; ctx.fillRect(x + 7, y, 4, 14); ctx.fillRect(x, y + 5, 18, 3); ctx.beginPath(); ctx.arc(x + 5, y - 2, 4, 0, 6.3); ctx.arc(x + 13, y - 2, 4, 0, 6.3); ctx.fill(); };
@@ -14611,7 +14613,7 @@ function viewGame(root) {
       ctx.fillStyle = '#c86b3a'; ctx.beginPath(); ctx.arc(60, 260, 16, 0, 6.3); ctx.fill(); ctx.strokeStyle = '#e8c79a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(60, 260, 28, 7, -0.3, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1; } };
 
   const draw = () => { const h = height(); backdrop(h); ctx.save(); ctx.translate(0, -S.cam);
-    for (const p of S.plats) { if (p.gone) continue; cane(p.x, p.y, p.w, p.type, p.broken); if (p.item && !p.item.used) { const ix = p.x + p.w / 2 - 9, iy = p.y - 16; if (p.item.k === 'gift') gift(ix, iy); else if (p.item.k === 'star') star(ix + 9, iy + 2 + Math.sin(S.t / 10) * 2); else sleighIcon(ix - 4, iy - 2, 0.8); } }
+    for (const p of S.plats) { if (p.gone) continue; cane(p.x, p.y, p.w, p.type, p.broken, p.cracked); if (p.item && !p.item.used) { const ix = p.x + p.w / 2 - 9, iy = p.y - 16; if (p.item.k === 'gift') gift(ix, iy); else if (p.item.k === 'star') star(ix + 9, iy + 2 + Math.sin(S.t / 10) * 2); else sleighIcon(ix - 4, iy - 2, 0.8); } }
     for (const f of S.foes) if (!f.dead) foe(f.x, f.y, S.t);
     for (const q of S.parts) { ctx.globalAlpha = Math.max(0, q.life / 40); ctx.fillStyle = q.c; ctx.fillRect(q.x, q.y, 3, 3); } ctx.globalAlpha = 1;
     if (S.fly > 0) { for (let i = 0; i < 4; i++) deer(S.x + 18 + (i % 2 ? 8 : -8), S.y - 30 - Math.floor(i / 2) * 22, S.t / 4 + i); ctx.strokeStyle = '#e8c25a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(S.x + 18, S.y); ctx.lineTo(S.x + 18, S.y - 26); ctx.stroke(); sleighIcon(S.x - 2, S.y + 30, 1.2); }
@@ -14630,7 +14632,9 @@ function viewGame(root) {
     for (const p of S.plats) { if (p.type === 'm') { p.x += p.vx * dt; if (p.x < 4 || p.x > W - p.w - 4) p.vx *= -1; } if (p.broken) { p.y += 6 * dt; } }
     if (S.vy > 0 && S.fly <= 0) for (const p of S.plats) { if (p.broken || p.gone) continue; const feet = S.y + 44, pf = py + 44;
       if (pf <= p.y + 4 && feet >= p.y && S.x + 30 > p.x && S.x + 6 < p.x + p.w) {
-        if (p.type === 'b') { p.broken = true; for (let i = 0; i < 8; i++) S.parts.push({ x: p.x + rnd(0, p.w), y: p.y, vx: rnd(-2, 2), vy: rnd(-2, 1), life: 34, c: i % 2 ? '#e23b3b' : '#fff' }); continue; }
+        if (p.type === 'b') { /* Update 148 (owner): one bounce first, then it snaps on the next landing */
+          if (p.cracked) { p.broken = true; for (let i = 0; i < 10; i++) S.parts.push({ x: p.x + rnd(0, p.w), y: p.y, vx: rnd(-2, 2), vy: rnd(-2, 1), life: 34, c: i % 2 ? '#1e6fe8' : '#cfe4ff' }); continue; }
+          p.cracked = true; for (let i = 0; i < 5; i++) S.parts.push({ x: p.x + p.w / 2 + rnd(-8, 8), y: p.y + 4, vx: rnd(-1.5, 1.5), vy: rnd(-1, 1), life: 22, c: '#cfe4ff' }); }
         S.y = p.y - 44; S.vy = -11.6; S.squash = 0.18;
         if (p.item && !p.item.used) { const k = p.item.k; if (k === 'gift') { S.vy = -21; p.item.used = true; burst(p.x + p.w / 2, p.y - 10, '#ffd54a'); } else if (k === 'sleigh') { S.fly = 150; p.item.used = true; } }
         break; } }
