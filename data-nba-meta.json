@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-09T06:06:40Z",
+ "updated": "2026-12-09T16:50:07Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -386,20 +386,20 @@
   {
    "group": "WAS",
    "file": "data-nba-logs-WAS.json",
-   "players": 18,
+   "players": 19,
    "rows": 3911
   }
  ],
  "counts": {
-  "games": 9006,
+  "games": 9007,
   "final": 8118,
-  "players": 1196,
+  "players": 1197,
   "player_games": 213473,
-  "quarter_points_ok": 173542,
+  "quarter_points_ok": 173584,
   "quarter_points_dropped": 252,
-  "q1_rebounds_ok": 172417,
+  "q1_rebounds_ok": 172459,
   "q1_rebounds_dropped": 1377,
-  "q1_assists_ok": 173267,
+  "q1_assists_ok": 173309,
   "q1_assists_dropped": 527
  },
  "problems": [],
