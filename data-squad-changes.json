@@ -403,6 +403,38 @@
 "from": null,
 "to": "FC Dallas",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-10",
+"league": "mls",
+"player": "William Gabriel",
+"from": "FC Dallas",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-10",
+"league": "mls",
+"player": "Zach Zengue",
+"from": "St. Louis City SC",
+"to": "St. Louis City SC",
+"kind": "loan status changed"
+},
+{
+"date": "2026-12-10",
+"league": "epl",
+"player": "Jun'ai Byfield",
+"from": null,
+"to": "Tottenham Hotspur",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-10",
+"league": "mls",
+"player": "Willian Gabriel",
+"from": null,
+"to": "FC Dallas",
+"kind": "joined the squad list"
 }
 ]
 }
