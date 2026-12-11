@@ -459,6 +459,62 @@
 "from": null,
 "to": "FC Dallas",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Joe Willis",
+"from": "Nashville SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Jordan Knight",
+"from": "Nashville SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Josh Bauer",
+"from": "Nashville SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Malachi Molina",
+"from": "Nashville SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Isaiah Jones",
+"from": null,
+"to": "Nashville SC",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Adem Sipić",
+"from": null,
+"to": "Nashville SC",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-11",
+"league": "mls",
+"player": "Will Mackay",
+"from": null,
+"to": "Nashville SC",
+"kind": "joined the squad list"
 }
 ]
 }
