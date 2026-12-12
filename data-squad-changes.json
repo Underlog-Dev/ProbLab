@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-11",
+"updated": "2026-12-12",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -514,6 +514,86 @@
 "player": "Will Mackay",
 "from": null,
 "to": "Nashville SC",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Alvas Powell",
+"from": "FC Cincinnati",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Ayoub Lajhar",
+"from": "FC Cincinnati",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Brian Anunga",
+"from": "FC Cincinnati",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "David Ayala",
+"from": "Inter Miami",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Fabian Mrozek",
+"from": "FC Cincinnati",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Luis Suárez",
+"from": "Inter Miami",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Micael",
+"from": "Inter Miami",
+"to": "Inter Miami",
+"kind": "loan status changed"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Sergio Reguilón",
+"from": "Inter Miami",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Teenage Hadebe",
+"from": "FC Cincinnati",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-12",
+"league": "mls",
+"player": "Paul Walters",
+"from": null,
+"to": "FC Cincinnati",
 "kind": "joined the squad list"
 }
 ]
