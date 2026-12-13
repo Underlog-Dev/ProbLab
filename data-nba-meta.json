@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-13T17:48:51Z",
+ "updated": "2026-12-13T21:21:02Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -213,7 +213,7 @@
    "group": "BKN",
    "file": "data-nba-logs-BKN.json",
    "players": 18,
-   "rows": 3418
+   "rows": 3343
   },
   {
    "group": "BOS",
@@ -321,7 +321,7 @@
    "group": "NOP",
    "file": "data-nba-logs-NOP.json",
    "players": 18,
-   "rows": 4450
+   "rows": 4525
   },
   {
    "group": "NYK",
