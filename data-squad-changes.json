@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-12",
+"updated": "2026-12-13",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -603,6 +603,190 @@
 "from": "Columbus Crew",
 "to": null,
 "kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Agustin Anello",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Alejandro Bedoya",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Andre Blake",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Andrew Rick",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Finn Sundstrum",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Francesco Montali",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Ian Harkes",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Jack Skahan",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Japhet Sery Larsen",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Jeremy Rafanello",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Jonathan González",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Marcelo Ávalos",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Nate Crockford",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Noel Buck",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Nonso Adimabua",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Paul Marie",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Vítor Costa",
+"from": "San Jose Earthquakes",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Japhet Sery",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "CJ Olney",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Pierce Holbrook",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Finn Sundstrom",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Eddy Davis III",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-13",
+"league": "mls",
+"player": "Tomo Allen",
+"from": null,
+"to": "San Jose Earthquakes",
+"kind": "joined the squad list"
 }
 ]
 }
