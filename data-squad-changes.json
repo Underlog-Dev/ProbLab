@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-13",
+"updated": "2026-12-14",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -786,6 +786,46 @@
 "player": "Tomo Allen",
 "from": null,
 "to": "San Jose Earthquakes",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-14",
+"league": "mls",
+"player": "Japhet Sery",
+"from": "Philadelphia Union",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-14",
+"league": "mls",
+"player": "Japhet Sery Larsen",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-14",
+"league": "mls",
+"player": "Andre Blake",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-14",
+"league": "mls",
+"player": "Agustin Anello",
+"from": null,
+"to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-14",
+"league": "mls",
+"player": "Andrew Rick",
+"from": null,
+"to": "Philadelphia Union",
 "kind": "joined the squad list"
 }
 ]
