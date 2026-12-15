@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-14",
+"updated": "2026-12-15",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -826,6 +826,38 @@
 "player": "Andrew Rick",
 "from": null,
 "to": "Philadelphia Union",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-15",
+"league": "mls",
+"player": "Micael",
+"from": "Inter Miami",
+"to": "Inter Miami",
+"kind": "loan status changed"
+},
+{
+"date": "2026-12-15",
+"league": "mls",
+"player": "Sergio Reguilón",
+"from": null,
+"to": "Inter Miami",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-15",
+"league": "mls",
+"player": "Luis Suárez",
+"from": null,
+"to": "Inter Miami",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-15",
+"league": "mls",
+"player": "David Ayala",
+"from": null,
+"to": "Inter Miami",
 "kind": "joined the squad list"
 }
 ]
