@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-15",
+"updated": "2026-12-16",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -859,6 +859,70 @@
 "from": null,
 "to": "Inter Miami",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Brendan McSorley",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Charles-Emile Brunet",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Christian Olivares",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Célio Pompeu",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Jeong Sang-bin",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Kyle Hiebert",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Tomáš Ostrák",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-16",
+"league": "mls",
+"player": "Zack Campagnolo",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
 }
 ]
 }
