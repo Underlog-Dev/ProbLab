@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-16T04:22:55Z",
+ "updated": "2026-12-16T07:10:19Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -249,7 +249,7 @@
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 17,
-   "rows": 4764
+   "rows": 4777
   },
   {
    "group": "DET",
@@ -357,7 +357,7 @@
    "group": "POR",
    "file": "data-nba-logs-POR.json",
    "players": 17,
-   "rows": 4041
+   "rows": 4054
   },
   {
    "group": "SAC",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8158,
+  "final": 8159,
   "players": 1197,
-  "player_games": 214510,
+  "player_games": 214536,
   "quarter_points_ok": 174442,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 173311,
