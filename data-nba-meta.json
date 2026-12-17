@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-17T03:35:52Z",
+ "updated": "2026-12-17T09:54:29Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -248,8 +248,8 @@
   {
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
-   "players": 17,
-   "rows": 4777
+   "players": 18,
+   "rows": 5056
   },
   {
    "group": "DET",
@@ -273,7 +273,7 @@
    "group": "HOU",
    "file": "data-nba-logs-HOU.json",
    "players": 17,
-   "rows": 4850
+   "rows": 4864
   },
   {
    "group": "IND",
@@ -284,14 +284,14 @@
   {
    "group": "LAC",
    "file": "data-nba-logs-LAC.json",
-   "players": 19,
-   "rows": 4862
+   "players": 18,
+   "rows": 4583
   },
   {
    "group": "LAL",
    "file": "data-nba-logs-LAL.json",
    "players": 19,
-   "rows": 5022
+   "rows": 5036
   },
   {
    "group": "MEM",
@@ -309,25 +309,25 @@
    "group": "MIL",
    "file": "data-nba-logs-MIL.json",
    "players": 18,
-   "rows": 4315
+   "rows": 4326
   },
   {
    "group": "MIN",
    "file": "data-nba-logs-MIN.json",
    "players": 17,
-   "rows": 4681
+   "rows": 4693
   },
   {
    "group": "NOP",
    "file": "data-nba-logs-NOP.json",
    "players": 18,
-   "rows": 4549
+   "rows": 4561
   },
   {
    "group": "NYK",
    "file": "data-nba-logs-NYK.json",
    "players": 17,
-   "rows": 5661
+   "rows": 5674
   },
   {
    "group": "OKC",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8169,
+  "final": 8172,
   "players": 1197,
-  "player_games": 214799,
+  "player_games": 214875,
   "quarter_points_ok": 174484,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 173353,
