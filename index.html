@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="49de1d604a71">
+<meta name="proplab-build" content="ceeb93c342f4">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1125,6 +1125,7 @@ button.pxv{border:0;cursor:pointer}
 /* Update 152: projected score on NBA games */
 .nbaproj{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin:0 0 8px;padding:6px 10px;border-radius:10px;border:1px solid rgba(120,170,255,.35);background:rgba(120,170,255,.08);color:inherit;font:inherit;font-size:13px;text-align:left}
 .nbaproj span:first-child{opacity:.75}.nbaproj .pjt{margin-left:auto;opacity:.9}.nbaproj .ii{margin-left:4px}
+.nbaproj .otb{font-size:11px;font-weight:800;color:#ffd54a;border:1px solid rgba(255,213,74,.6);border-radius:6px;padding:0 4px}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -2190,7 +2191,13 @@ function nbaProj(home, away) {
   const pace = (H.pace + A.pace) / 2, h0 = ((H.off.pts + A.def.pts) / 2) * pace / 100, a0 = ((A.off.pts + H.def.pts) / 2) * pace / 100;
   /* Update 153: take off how far the projected total has been above the real total lately (last 300 games, worked out every night) */
   const P = M.proj, bias = P && P.n >= 50 && Number.isFinite(P.bias) && Math.abs(P.bias) < 15 ? P.bias : 0, h = h0 - bias / 2, a = a0 - bias / 2;
-  return { h, a, h0, a0, total: h + a, raw: h0 + a0, bias, biasN: P ? P.n : 0, pace, H, A };
+  /* Update 154 (owner, 19 Dec): a game can't end level. If the rounded scores tie, it goes to overtime: 5 more minutes at the same scoring
+     rate (5/48 of each team's projection), and the team a fraction ahead after 48 minutes wins it. */
+  let ot = null;
+  if (Math.round(h) === Math.round(a)) { const f = 1 + 5 / 48, homeWins = h > a || (h === a && (H.off.pts - H.def.pts) >= (A.off.pts - A.def.pts));
+    let oh = Math.round(h * f), oa = Math.round(a * f); if (oh === oa) homeWins ? (oh += 1) : (oa += 1); else if ((oh > oa) !== homeWins) [oh, oa] = homeWins ? [Math.max(oh, oa), Math.min(oh, oa)] : [Math.min(oh, oa), Math.max(oh, oa)];
+    ot = { h: oh, a: oa, reg: Math.round(h), homeWins }; }
+  return { h, a, h0, a0, total: h + a, raw: h0 + a0, bias, biasN: P ? P.n : 0, pace, H, A, ot };
 }
 
 return { NBA_PROJ_MAE, nbaProj };
@@ -2226,7 +2233,8 @@ function teamInjuryHtml(g, team) {
 /* Update 152 (owner): projected score on every upcoming game, with a tap-to-explain */
 const projHtml = g => { if (g.final) return ''; const p = nbaProj(g.home, g.away); if (!p) return ''; const r = x => Math.round(x), f = x => x.toFixed(1);
   const txt = `How it's worked out (each team's rating per 100 possessions, this season blended with last season):\n${g.away}: scores ${f(p.A.off.pts)}, ${g.home} allow ${f(p.H.def.pts)} → average ${f((p.A.off.pts + p.H.def.pts) / 2)}\n${g.home}: scores ${f(p.H.off.pts)}, ${g.away} allow ${f(p.A.def.pts)} → average ${f((p.H.off.pts + p.A.def.pts) / 2)}\nExpected possessions: ${f(p.pace)} (the two teams' pace averaged)\n${p.bias ? `That gives ${g.away} ${f(p.a0)}, ${g.home} ${f(p.h0)}, total ${f(p.raw)}.\nCorrection: over the last ${p.biasN} games this method's total has been ${f(Math.abs(p.bias))} points ${p.bias > 0 ? 'too high' : 'too low'}, so that is ${p.bias > 0 ? 'taken off' : 'added'} (half from each team).\n` : ''}So ${g.away} ${f(p.a)}, ${g.home} ${f(p.h)}, total ${f(p.total)}.\n\nHow accurate: tested on past games using only what was known before each one, the total was off by about ${NBA_PROJ_MAE} points on average (either way, about half the games over and half under once corrected) and the projected winner won about 65% of the time. Injuries and rest are not in it. A guide, not a probability.`;
-  return `<button type="button" class="nbaproj" data-info="nbaproj" data-title="Projected score: ${esc(g.away)} ${r(p.a)} – ${r(p.h)} ${esc(g.home)}" data-text="${esc(txt)}" aria-haspopup="dialog"><span>Projected</span> <b>${esc(g.away)} ${r(p.a)} – ${r(p.h)} ${esc(g.home)}</b> <span class="pjt">Total <b>${r(p.total)}</b></span><span class="ii" aria-hidden="true">i</span></button>`; };
+  const sa = p.ot ? p.ot.a : r(p.a), sh = p.ot ? p.ot.h : r(p.h), otTxt = p.ot ? `\n\nLevel at ${p.ot.reg}-${p.ot.reg} after 48 minutes, and a game can't end in a draw, so it goes to overtime: 5 more minutes at the same scoring rate, won by ${p.ot.homeWins ? g.home : g.away} (a fraction ahead: ${f(p.ot.homeWins ? p.h : p.a)} v ${f(p.ot.homeWins ? p.a : p.h)}). The total above is for the 48 minutes; with overtime it would be about ${p.ot.h + p.ot.a}.` : '';
+  return `<button type="button" class="nbaproj${p.ot ? ' ot' : ''}" data-info="nbaproj" data-title="Projected score: ${esc(g.away)} ${sa} – ${sh} ${esc(g.home)}${p.ot ? ' (after overtime)' : ''}" data-text="${esc(txt + otTxt)}" aria-haspopup="dialog"><span>Projected</span> <b>${esc(g.away)} ${sa} – ${sh} ${esc(g.home)}</b>${p.ot ? ' <span class="otb">after OT</span>' : ''} <span class="pjt">Total <b>${r(p.total)}</b></span><span class="ii" aria-hidden="true">i</span></button>`; };
 const gameRow = (g, inj) => `<div class="nbagame"><a class="row" href="#/nba/hiwi?fx=${encodeURIComponent(g.id)}"><div class="l"><b class="vsb"><span class="tm">${badge(teamName(g.away), { abbr: g.away })}${esc(teamName(g.away))}</span> at <span class="tm">${badge(teamName(g.home), { abbr: g.home })}${esc(teamName(g.home))}</span></b><span>${esc(fmtKick(g))}${g.neutral ? ' · neutral site' : ''} ${typeTag(g)}</span></div><div class="r">${statusCell(g)}</div></a>${projHtml(g)}
   ${g.final && g.hq ? `<p class="xs muted nbaq">Quarters ${esc(g.away)} ${g.aq.join(' · ')} — ${esc(g.home)} ${g.hq.join(' · ')}${g.hq.length > 4 ? ' (incl. OT)' : ''}</p>` : ''}
   ${inj && usStatus(g, 'nba') === 'pre' ? `<div class="xs nbainjrow"><div><b>${esc(g.away)}</b> ${teamInjuryHtml(g, g.away)}</div><div><b>${esc(g.home)}</b> ${teamInjuryHtml(g, g.home)}</div></div>` : ''}</div>`;
