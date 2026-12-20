@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-20T01:47:10Z",
+ "updated": "2026-12-20T09:27:42Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -207,7 +207,7 @@
    "group": "ATL",
    "file": "data-nba-logs-ATL.json",
    "players": 18,
-   "rows": 4920
+   "rows": 4932
   },
   {
    "group": "BKN",
@@ -231,7 +231,7 @@
    "group": "CHI",
    "file": "data-nba-logs-CHI.json",
    "players": 19,
-   "rows": 4870
+   "rows": 4882
   },
   {
    "group": "CLE",
@@ -243,13 +243,13 @@
    "group": "DAL",
    "file": "data-nba-logs-DAL.json",
    "players": 18,
-   "rows": 4044
+   "rows": 4056
   },
   {
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 18,
-   "rows": 5069
+   "rows": 5083
   },
   {
    "group": "DET",
@@ -291,7 +291,7 @@
    "group": "LAL",
    "file": "data-nba-logs-LAL.json",
    "players": 19,
-   "rows": 5050
+   "rows": 5062
   },
   {
    "group": "MEM",
@@ -339,7 +339,7 @@
    "group": "ORL",
    "file": "data-nba-logs-ORL.json",
    "players": 18,
-   "rows": 4949
+   "rows": 4962
   },
   {
    "group": "PHI",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8188,
+  "final": 8191,
   "players": 1197,
-  "player_games": 215275,
+  "player_games": 215350,
   "quarter_points_ok": 175096,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 173961,
