@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-20T13:52:07Z",
+ "updated": "2026-12-20T23:23:25Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -213,7 +213,7 @@
    "group": "BKN",
    "file": "data-nba-logs-BKN.json",
    "players": 18,
-   "rows": 3392
+   "rows": 3405
   },
   {
    "group": "BOS",
@@ -273,7 +273,7 @@
    "group": "HOU",
    "file": "data-nba-logs-HOU.json",
    "players": 17,
-   "rows": 4878
+   "rows": 4892
   },
   {
    "group": "IND",
@@ -374,8 +374,8 @@
   {
    "group": "TOR",
    "file": "data-nba-logs-TOR.json",
-   "players": 17,
-   "rows": 3623
+   "players": 18,
+   "rows": 3635
   },
   {
    "group": "UTA",
@@ -387,14 +387,14 @@
    "group": "WAS",
    "file": "data-nba-logs-WAS.json",
    "players": 19,
-   "rows": 3982
+   "rows": 3994
   }
  ],
  "counts": {
   "games": 9007,
-  "final": 8191,
-  "players": 1197,
-  "player_games": 215350,
+  "final": 8193,
+  "players": 1198,
+  "player_games": 215401,
   "quarter_points_ok": 175175,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 174038,
