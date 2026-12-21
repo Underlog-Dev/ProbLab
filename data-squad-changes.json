@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-17",
+"updated": "2026-12-21",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -928,6 +928,30 @@
 "date": "2026-12-17",
 "league": "mls",
 "player": "Andrew Samuels",
+"from": null,
+"to": "St. Louis City SC",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-21",
+"league": "mls",
+"player": "Diego Rosas",
+"from": null,
+"to": "Houston Dynamo",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-21",
+"league": "mls",
+"player": "Alejandro Cano",
+"from": null,
+"to": "San Jose Earthquakes",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-21",
+"league": "mls",
+"player": "Zack Lillington",
 "from": null,
 "to": "St. Louis City SC",
 "kind": "joined the squad list"
