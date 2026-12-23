@@ -1003,6 +1003,22 @@
 "from": null,
 "to": "Austin FC",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-23",
+"league": "mls",
+"player": "Jack Elliott",
+"from": null,
+"to": "Chicago Fire",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-23",
+"league": "mls",
+"player": "Jack Elliott",
+"from": null,
+"to": "Austin FC",
+"kind": "joined the squad list"
 }
 ]
 }
