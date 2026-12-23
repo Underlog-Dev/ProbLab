@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-22T13:53:12Z",
+ "updated": "2026-12-23T03:14:32Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -375,7 +375,7 @@
    "group": "TOR",
    "file": "data-nba-logs-TOR.json",
    "players": 18,
-   "rows": 3635
+   "rows": 3647
   },
   {
    "group": "UTA",
@@ -387,14 +387,14 @@
    "group": "WAS",
    "file": "data-nba-logs-WAS.json",
    "players": 19,
-   "rows": 3994
+   "rows": 4009
   }
  ],
  "counts": {
   "games": 9007,
-  "final": 8211,
+  "final": 8212,
   "players": 1198,
-  "player_games": 215853,
+  "player_games": 215880,
   "quarter_points_ok": 175600,
   "quarter_points_dropped": 252,
   "q1_rebounds_ok": 174462,
