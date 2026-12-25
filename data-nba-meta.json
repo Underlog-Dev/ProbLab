@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-24T13:42:41Z",
+ "updated": "2026-12-25T20:05:48Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -327,7 +327,7 @@
    "group": "NYK",
    "file": "data-nba-logs-NYK.json",
    "players": 17,
-   "rows": 5709
+   "rows": 5722
   },
   {
    "group": "OKC",
@@ -369,7 +369,7 @@
    "group": "SAS",
    "file": "data-nba-logs-SAS.json",
    "players": 17,
-   "rows": 4545
+   "rows": 4558
   },
   {
    "group": "TOR",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8229,
+  "final": 8230,
   "players": 1198,
-  "player_games": 216319,
+  "player_games": 216345,
   "quarter_points_ok": 176003,
   "quarter_points_dropped": 253,
   "q1_rebounds_ok": 174861,
