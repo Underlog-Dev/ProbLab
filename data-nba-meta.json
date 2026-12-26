@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-26T12:51:51Z",
+ "updated": "2026-12-26T17:39:34Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -308,8 +308,8 @@
   {
    "group": "MIL",
    "file": "data-nba-logs-MIL.json",
-   "players": 18,
-   "rows": 4374
+   "players": 17,
+   "rows": 3902
   },
   {
    "group": "MIN",
@@ -356,8 +356,8 @@
   {
    "group": "POR",
    "file": "data-nba-logs-POR.json",
-   "players": 17,
-   "rows": 4105
+   "players": 18,
+   "rows": 4577
   },
   {
    "group": "SAC",
