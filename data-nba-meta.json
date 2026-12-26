@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-26T01:40:26Z",
+ "updated": "2026-12-26T10:04:00Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -249,7 +249,7 @@
    "group": "DEN",
    "file": "data-nba-logs-DEN.json",
    "players": 18,
-   "rows": 5112
+   "rows": 5126
   },
   {
    "group": "DET",
@@ -267,7 +267,7 @@
    "group": "GSW",
    "file": "data-nba-logs-GSW.json",
    "players": 18,
-   "rows": 5103
+   "rows": 5117
   },
   {
    "group": "HOU",
@@ -315,7 +315,7 @@
    "group": "MIN",
    "file": "data-nba-logs-MIN.json",
    "players": 17,
-   "rows": 4729
+   "rows": 4741
   },
   {
    "group": "NOP",
@@ -333,7 +333,7 @@
    "group": "OKC",
    "file": "data-nba-logs-OKC.json",
    "players": 20,
-   "rows": 4066
+   "rows": 4078
   },
   {
    "group": "ORL",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8232,
+  "final": 8234,
   "players": 1198,
-  "player_games": 216402,
+  "player_games": 216454,
   "quarter_points_ok": 176003,
   "quarter_points_dropped": 253,
   "q1_rebounds_ok": 174861,
