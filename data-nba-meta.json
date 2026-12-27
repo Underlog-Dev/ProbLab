@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-26T23:34:31Z",
+ "updated": "2026-12-27T01:05:18Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -279,7 +279,7 @@
    "group": "IND",
    "file": "data-nba-logs-IND.json",
    "players": 18,
-   "rows": 5742
+   "rows": 5755
   },
   {
    "group": "LAC",
@@ -381,7 +381,7 @@
    "group": "UTA",
    "file": "data-nba-logs-UTA.json",
    "players": 20,
-   "rows": 5252
+   "rows": 5264
   },
   {
    "group": "WAS",
@@ -392,9 +392,9 @@
  ],
  "counts": {
   "games": 9007,
-  "final": 8236,
+  "final": 8237,
   "players": 1198,
-  "player_games": 216506,
+  "player_games": 216531,
   "quarter_points_ok": 176116,
   "quarter_points_dropped": 253,
   "q1_rebounds_ok": 174974,
