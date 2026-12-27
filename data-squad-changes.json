@@ -1083,6 +1083,14 @@
 "from": null,
 "to": "Austin FC",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-27",
+"league": "mls",
+"player": "Maximiliano Falcón",
+"from": "Inter Miami",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
 }
 ]
 }
