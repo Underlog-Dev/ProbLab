@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="ceeb93c342f4">
+<meta name="proplab-build" content="5df3b9c7ce32">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1126,6 +1126,19 @@ button.pxv{border:0;cursor:pointer}
 .nbaproj{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%;margin:0 0 8px;padding:6px 10px;border-radius:10px;border:1px solid rgba(120,170,255,.35);background:rgba(120,170,255,.08);color:inherit;font:inherit;font-size:13px;text-align:left}
 .nbaproj span:first-child{opacity:.75}.nbaproj .pjt{margin-left:auto;opacity:.9}.nbaproj .ii{margin-left:4px}
 .nbaproj .otb{font-size:11px;font-weight:800;color:#ffd54a;border:1px solid rgba(255,213,74,.6);border-radius:6px;padding:0 4px}
+/* Update 155: Strategy Lab */
+.labcond{padding:8px 0;border-top:1px solid rgba(127,127,127,.2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.labcond select{width:auto;min-width:0}.labexp{width:100%;margin:2px 0 0}
+.labpos{display:flex;flex-wrap:wrap;gap:6px}.labpos .chip input{margin:0 4px 0 0}
+.labpick{margin:8px 0;padding:10px 12px}.labchips{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.labt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}.labt th{font-weight:600;opacity:.7;text-align:left;padding:3px 4px}.labt td{padding:4px;border-top:1px solid rgba(127,127,127,.18)}
+.labt tr.alt td{background:rgba(120,170,255,.10)}.labbt td.pos{color:#58e07a;font-weight:700}.labbt td.neg{color:#ff7b7b;font-weight:700}
+.labview{margin:6px 0 10px}.labview button{font-size:12px}
+.labrecipe{margin:14px 0 6px;padding-top:10px;border-top:2px solid rgba(255,213,74,.35)}.labrh b{font-size:16px}.labrecord{margin:4px 0;padding:6px 8px;border-radius:8px;background:rgba(120,170,255,.10)}
+.labchips{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+#labown{margin-top:16px}#labown>summary{cursor:pointer;padding:4px 0}
+.labt{table-layout:fixed;font-size:12px}.labt th,.labt td{padding:3px 2px;overflow-wrap:anywhere}.labt th:first-child,.labt td:first-child{width:13%}.labt th:nth-child(2),.labt td:nth-child(2){width:26%}
+.labt th{font-size:10px;letter-spacing:0}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -8087,7 +8100,7 @@ __m['rectabs'] = (() => {
 // The Singles / Acca Builder / Hit Rates tabs of Hiwi's Section (Update 85).
 const { unitChip } = __m['units'];
 const recTabs = (sport, on) => { if (on === 'rec' || on === 'strict') on = 'singles'; /* Update 91: Strict is a tick box inside Singles, not a tab */ const h = p => (sport === 'football' ? `#/${p}` : `#/${sport}/${p}`);
-  return `<nav class="fpnav" aria-label="Recommended Plays"><div class="seg wrap rectabs">${[['singles', 'Singles'], ['acca', 'Accas'], ['form', 'Hit Rates'], ['bb', 'Builders'], ['saved', 'Saved'], ['teams', 'Games by team']].map(([p, l]) => `<a href="${h(p)}"${p === on ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</div>${unitChip()}</nav>`; };
+  return `<nav class="fpnav" aria-label="Recommended Plays"><div class="seg wrap rectabs">${[['singles', 'Singles'], ['acca', 'Accas'], ['form', 'Hit Rates'], ['bb', 'Builders'], ['saved', 'Saved'], ['teams', 'Games by team'], ...(sport === 'nba' ? [['lab', 'Strategy Lab']] : [])].map(([p, l]) => `<a href="${h(p)}"${p === on ? ' class="on" aria-current="page"' : ''}>${l}</a>`).join('')}</div>${unitChip()}</nav>`; };
 
 
 return { recTabs };
@@ -14585,6 +14598,201 @@ function viewSports(root) {
 
 return { viewSports };
 })();
+__m['v-lab'] = (() => {
+// Update 155/156 (owner, 28 Dec): Strategy Lab (NBA), a tab in Hiwi's Section for "TikTok strategy" style plays.
+// Ready-made strategies (common-sense pairings: big men v teams that give up rebounds and shoot badly, shooters v teams that give up 3s,
+// and so on) run every time the page opens on the newest data: tonight's games, players the model has (so ruled-out players drop off),
+// and this season's team ranks (a team that moves in or out of the top / bottom N changes the plays). Each play shows the main line,
+// the alt line he has cleared in 85%+ of his last 20, the model's % at both and the odds worth taking, with both teams' ranks in
+// green / yellow / red. Every strategy has its record (this season and last, each pick using only what was known before the game).
+// "Build your own" below changes any of it. Nothing here changes the model.
+const { nba, latestSeason, loadLogs } = __m['nba-data'];
+const { usAdapter } = __m['v-hiwi'];
+const { buildCandidates, evalAt } = __m['recplays'];
+const { recTabs } = __m['rectabs'];
+const { esc } = __m['util'];
+
+const KEY = 'proplab.lab.nba.v2', VIEW = 'proplab.labview.nba.v1';
+// team metrics: [key, label, kind, getter(box, points)]; "allowed" = what opponents did against the team, "own" = the team itself
+const MET = [
+  ['reb_a', 'Rebounds allowed', 'allowed', b => b.reb], ['pts_a', 'Points allowed', 'allowed', (b, p) => p], ['ast_a', 'Assists allowed', 'allowed', b => b.ast],
+  ['tpm_a', '3s made against them', 'allowed', b => b.tpm], ['tp_a', '3P% allowed', 'allowed', null], ['fg_a', 'FG% allowed', 'allowed', null],
+  ['oreb_a', 'Offensive rebounds allowed', 'allowed', b => b.oreb], ['tov_f', 'Turnovers they force', 'allowed', b => b.tov],
+  ['fg_o', 'Their own FG%', 'own', null], ['tp_o', 'Their own 3P%', 'own', null], ['pace', 'Pace (possessions a game)', 'own', null],
+  ['pts_o', 'Their own points', 'own', (b, p) => p], ['reb_o', 'Their own rebounds', 'own', b => b.reb], ['ast_o', 'Their own assists', 'own', b => b.ast],
+  ['tpm_o', 'Their own 3s made', 'own', b => b.tpm], ['tov_o', 'Their own turnovers', 'own', b => b.tov],
+];
+const STATS = [['reb', 'Rebounds', r => r.reb, 'reb_o'], ['pts', 'Points', r => r.pts, 'pts_o'], ['ast', 'Assists', r => r.ast, 'ast_o'], ['tpm', '3-pointers', r => r.tpm, 'tpm_o'],
+  ['pra', 'Pts + Reb + Ast', r => r.pts + r.reb + r.ast, 'pts_o'], ['pr', 'Pts + Reb', r => r.pts + r.reb, 'pts_o'], ['ra', 'Reb + Ast', r => r.reb + r.ast, 'reb_o'],
+  ['pa', 'Pts + Ast', r => r.pts + r.ast, 'pts_o'], ['stl', 'Steals', r => r.stl, null], ['blk', 'Blocks', r => r.blk, null]];
+const POS = ['PG', 'SG', 'G', 'SF', 'F', 'PF', 'C'];
+const BIGS = ['PF', 'C', 'F'], GUARDS = ['PG', 'SG', 'G'], WINGS = ['PG', 'SG', 'G', 'SF', 'F'];
+// the ready-made strategies (both conditions are about the OPPONENT)
+const RECIPES = [
+  { id: 'reb-shoot', name: 'Rebounds v bad shooting', why: 'Big men against teams that give up the most rebounds and miss the most shots (more misses = more boards).', c1: { m: 'reb_a', dir: 'high', n: 10 }, c2: { m: 'fg_o', dir: 'low', n: 10 }, pos: BIGS, minMin: 24, starters: false, stat: 'reb', conf: 85 },
+  { id: 'reb-pace', name: 'Rebounds v fast games', why: 'Big men against teams that give up the most rebounds and play fast (more shots go up).', c1: { m: 'reb_a', dir: 'high', n: 10 }, c2: { m: 'pace', dir: 'high', n: 10 }, pos: BIGS, minMin: 24, starters: false, stat: 'reb', conf: 85 },
+  { id: '3s', name: '3s v leaky 3-point defence', why: 'Shooters against teams that give up the most 3s and let them in at the highest %.', c1: { m: 'tpm_a', dir: 'high', n: 10 }, c2: { m: 'tp_a', dir: 'high', n: 10 }, pos: WINGS, minMin: 26, starters: false, stat: 'tpm', conf: 85 },
+  { id: 'pts', name: 'Points v bad defence, fast pace', why: 'Scorers against teams that give up the most points and play fast.', c1: { m: 'pts_a', dir: 'high', n: 10 }, c2: { m: 'pace', dir: 'high', n: 10 }, pos: POS, minMin: 28, starters: true, stat: 'pts', conf: 85 },
+  { id: 'fg', name: 'Points v teams that let shots in', why: 'Scorers against the teams that allow the best shooting % and the most points.', c1: { m: 'fg_a', dir: 'high', n: 10 }, c2: { m: 'pts_a', dir: 'high', n: 10 }, pos: POS, minMin: 28, starters: true, stat: 'pts', conf: 85 },
+  { id: 'ast', name: 'Assists v teams that allow assists', why: 'Playmakers against teams that give up the most assists and play fast.', c1: { m: 'ast_a', dir: 'high', n: 10 }, c2: { m: 'pace', dir: 'high', n: 10 }, pos: GUARDS, minMin: 26, starters: false, stat: 'ast', conf: 85 },
+  { id: 'pra', name: 'PRA v the worst defences', why: 'Starters against teams that give up the most points and the most rebounds.', c1: { m: 'pts_a', dir: 'high', n: 10 }, c2: { m: 'reb_a', dir: 'high', n: 10 }, pos: POS, minMin: 28, starters: true, stat: 'pra', conf: 85 },
+  { id: 'stl', name: 'Steals v careless teams', why: 'Guards against the teams that turn the ball over most and play fast.', c1: { m: 'tov_o', dir: 'high', n: 10 }, c2: { m: 'pace', dir: 'high', n: 10 }, pos: GUARDS, minMin: 26, starters: false, stat: 'stl', conf: 85 },
+];
+const DEF = { ...RECIPES[0] };
+const load = () => { try { return { ...DEF, ...(JSON.parse(localStorage.getItem(KEY) || 'null') || {}) }; } catch { return { ...DEF }; } };
+const save = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* this visit */ } };
+const pct = x => `${Math.round(x * 100)}%`;
+const statOf = k => STATS.find(s => s[0] === k) || STATS[0];
+const metOf = k => MET.find(m => m[0] === k) || MET[0];
+const metWords = m => metOf(m)[1].replace(/ allowed$/, '').replace(/^Their own /, 'their ').replace(/^3s made against them$/, '3s');
+const dirWords = (m, dir) => (metOf(m)[2] === 'allowed' ? (dir === 'high' ? 'give up the most' : 'give up the least') : (dir === 'high' ? 'are highest for' : 'are lowest for'));
+
+/* ---- team tables from the box scores, as of each date (games before it only) ---- */
+const poss = b => b.fga + 0.44 * b.fta - b.oreb + b.tov;
+function teamTablesBy(season) {
+  const gs = nba.games.filter(g => g.final && g.season === season && g.type === 'R' && g.hb && g.ab && g.hb.fga != null && g.ab.fga != null).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const acc = {}, snaps = new Map(); let i = 0;
+  const snap = () => { const o = {}; for (const [t, a] of Object.entries(acc)) { if (!a.n) continue;
+    o[t] = { n: a.n, fg_o: a.fgm / a.fga, tp_o: a.tpa ? a.tpm / a.tpa : 0, fg_a: a.ofgm / a.ofga, tp_a: a.otpa ? a.otpm / a.otpa : 0, pace: a.poss / a.n };
+    for (const m of MET) if (m[3]) o[t][m[0]] = a[m[0]] / a.n; } return o; };
+  while (i < gs.length) { const d = gs[i].date; snaps.set(d, snap()); while (i < gs.length && gs[i].date === d) { const g = gs[i++];
+    for (const [t, own, opp, ownPts, oppPts] of [[g.home, g.hb, g.ab, g.hs, g.as], [g.away, g.ab, g.hb, g.as, g.hs]]) {
+      const a = (acc[t] ||= { n: 0, fgm: 0, fga: 0, tpm: 0, tpa: 0, ofgm: 0, ofga: 0, otpm: 0, otpa: 0, poss: 0 });
+      a.n++; a.fgm += own.fgm; a.fga += own.fga; a.tpm += own.tpm || 0; a.tpa += own.tpa || 0; a.ofgm += opp.fgm; a.ofga += opp.fga; a.otpm += opp.tpm || 0; a.otpa += opp.tpa || 0;
+      a.poss += (poss(own) + poss(opp)) / 2;
+      for (const m of MET) if (m[3]) a[m[0]] = (a[m[0]] || 0) + ((m[2] === 'allowed' ? m[3](opp, oppPts) : m[3](own, ownPts)) || 0); } } }
+  return { now: snap(), snaps };
+}
+const RK = new WeakMap();
+const ranked = (T, m, dir) => { let c = RK.get(T); if (!c) RK.set(T, (c = {})); const k = m + dir;
+  return (c[k] ||= Object.keys(T).filter(t => Number.isFinite(T[t][m])).sort((a, b) => (dir === 'high' ? T[b][m] - T[a][m] : T[a][m] - T[b][m]))); };
+const condOk = (T, c, opp) => { if (!c || !c.m) return true; const r = ranked(T, c.m, c.dir); const i = r.indexOf(opp); return r.length >= 20 && i > -1 && i < c.n; };
+const rankOf = (T, m, dir, t) => { const i = ranked(T, m, dir).indexOf(t); return i < 0 ? null : i + 1; };
+const ready = T => { const v = Object.values(T); return v.length >= 30 && v.every(x => x.n >= 8); };
+
+/* the alt line: the highest line he cleared in conf% or more of his last 20 games (at least 10) */
+const altLine = (vals, conf) => { if (vals.length < 10) return null; let best = null; for (let L = 0.5; L < 80; L += 1) { if ((vals.filter(v => v > L).length / vals.length) * 100 >= conf - 1e-9) best = L; else break; } return best; };
+const mainLine = vals => (vals.length ? Math.max(0.5, Math.floor(vals.reduce((t, v) => t + v, 0) / vals.length) + 0.5) : null);
+const fitsPlayer = (cfg, p, prev) => { if (!cfg.pos.includes(p.pos)) return null; const l10 = prev.slice(0, 10); if (l10.length < 10) return null;
+  const am = l10.reduce((t, r) => t + r.min, 0) / 10; if (am < +cfg.minMin) return null; if (cfg.starters && l10.filter(r => r.st).length < 7) return null; return am; };
+
+async function viewLab(root) {
+  const sport = 'nba', S = latestSeason(), A = usAdapter(sport); let s = load();
+  let view = 'all'; try { view = localStorage.getItem(VIEW) || 'all'; } catch { /* default */ }
+  root.innerHTML = `${recTabs(sport, 'lab')}<section class="sec labpg"><h1 style="margin:0">Strategy Lab</h1>
+    <p class="muted" style="margin:4px 0 10px">Ready-made matchup strategies, worked out again every time new games, team ranks or injuries come in. Each one shows how it has done this season and last, so you can see which are worth backing. Build your own at the bottom.</p>
+    <div id="labrec"><div class="skel bearload" role="status" aria-label="Loading"><i></i><i></i><i></i></div></div>
+    <details class="card" id="labown"${view === 'own' ? ' open' : ''}><summary><b>Build your own</b> <span class="xs muted">(start from any strategy and change it)</span></summary><div id="labf"></div><div id="labnow"></div><div id="labbt"></div></details></section>`;
+  const $ = q => root.querySelector(q);
+  await Promise.all(nba.meta.files.filter(f => f.group && /^data-nba-logs-/.test(f.file)).map(f => loadLogs(f.group)));
+  const players = nba.players.filter(p => p.logs_file), rowsOf = new Map();
+  for (const p of players) { const by = nba.logs.get(p.logs_file); const r = by && by.get(p.id); if (r) rowsOf.set(p.id, r.filter(x => !x.dnp && x.min > 0)); }
+  const tables = { [S]: teamTablesBy(S), [S - 1]: teamTablesBy(S - 1) };
+
+  // tonight's games and the model's plays for them (players ruled out are not in the model's list)
+  const now = Date.now(), up = nba.games.filter(g => !g.final && g.status !== 'canceled' && g.ko_utc && Date.parse(g.ko_utc) > now - 3 * 3600e3).sort((a, b) => (a.ko_utc < b.ko_utc ? -1 : 1));
+  const day = up.length ? up[0].date : null, games = up.filter(g => g.date === day), TN = tables[S].now;
+  let cands = []; try { cands = await buildCandidates('nba', A, games); } catch { cands = []; }
+  const modelHas = new Set(cands.filter(c => c.kind === 'player').map(c => `${c.pid}|${c.fid}`));
+  const candOf = (pid, fid, key) => cands.find(c => c.kind === 'player' && String(c.pid) === String(pid) && String(c.fid) === String(fid) && c.def && c.def.key === key);
+
+  function picksFor(cfg) {
+    const st = statOf(cfg.stat), out = [];
+    for (const g of games) for (const [team, opp] of [[g.home, g.away], [g.away, g.home]]) {
+      if (!condOk(TN, cfg.c1, opp) || !condOk(TN, cfg.c2, opp)) continue;
+      for (const p of players.filter(x => x.team === team && x.current !== false)) {
+        if (cands.length && !modelHas.has(`${p.id}|${g.id}`)) continue; // ruled out / not in tonight's model
+        const R = (rowsOf.get(p.id) || []).filter(r => r.season === S), am = fitsPlayer(cfg, p, R); if (am == null) continue;
+        const vals = R.slice(0, 20).map(st[2]), alt = altLine(vals, +cfg.conf), main = mainLine(R.map(st[2])); if (alt == null) continue;
+        const hr = (L, n) => { const v = R.slice(0, n).map(st[2]); return [v.filter(x => x > L).length, v.length]; };
+        const c = candOf(p.id, g.id, cfg.stat), ra = c ? evalAt(c, alt, 'over') : null, rm = c ? evalAt(c, main, 'over') : null;
+        out.push({ cfg, g, p, team, opp, am, alt, main, a10: hr(alt, 10), a20: hr(alt, 20), aS: hr(alt, 999), m10: hr(main, 10), mS: hr(main, 999), pa: ra ? ra.p : null, pm: rm ? rm.p : null }); } }
+    return out.sort((a, b) => (b.pa ?? 0) - (a.pa ?? 0));
+  }
+  function backtest(cfg, season) {
+    const TT = tables[season], st = statOf(cfg.stat); let n = 0, h = 0, bn = 0, bh = 0; const picks = [];
+    for (const p of players) { if (!cfg.pos.includes(p.pos)) continue; const R = (rowsOf.get(p.id) || []).filter(r => r.season === season && r.type === 'R'); if (R.length < 11) continue;
+      for (let i = R.length - 11; i >= 0; i--) { const r = R[i], prev = R.slice(i + 1); if (fitsPlayer(cfg, p, prev) == null) continue;
+        const alt = altLine(prev.slice(0, 20).map(st[2]), +cfg.conf); if (alt == null) continue; const T = TT.snaps.get(r.date); if (!T || !ready(T)) continue;
+        const hit = st[2](r) > alt ? 1 : 0; bn++; bh += hit;
+        if (condOk(T, cfg.c1, r.opp) && condOk(T, cfg.c2, r.opp)) { n++; h += hit; picks.push({ d: r.date, name: p.name, opp: r.opp, alt, got: st[2](r), hit }); } } }
+    picks.sort((a, b) => (a.d < b.d ? 1 : -1)); return { n, h, bn, bh, picks };
+  }
+  const recLine = (lab, r) => (r.n ? `${lab}: <b>${pct(r.h / r.n)}</b> of ${r.n}` : `${lab}: no picks`);
+  const beOdds = r => (r.n && r.h ? (r.n / r.h).toFixed(2) : '–');
+  // rank chip, coloured for the bet: green = the matchup is good for it (top 10), yellow = middle, red = against it
+  const chip = (T, m, dir, team, label) => { const r = rankOf(T, m, dir, team); if (!r) return ''; const cls = r <= 10 ? 'mu-g' : r <= 20 ? 'mu-y' : 'mu-r';
+    return `<span class="mub ${cls}"><b>${r}</b><span>${esc(team)} · ${esc(label || metOf(m)[1])}<small>${r <= 10 ? 'good for this bet' : r <= 20 ? 'middle' : 'against it'}</small></span></span>`; };
+  const need = p => (p ? (1 / p).toFixed(2) : '–');
+  const pickHtml = k => { const st = statOf(k.cfg.stat), own = st[3];
+    return `<div class="card labpick"><div class="row" style="border:0;padding:0;justify-content:space-between;gap:8px"><b>${esc(k.p.name)}</b><span class="xs muted">${esc(k.p.pos)} · ${esc(k.team)} v ${esc(k.opp)} · ${k.am.toFixed(1)} min</span></div>
+      <div class="labchips">${chip(TN, k.cfg.c1.m, k.cfg.c1.dir, k.opp)}${k.cfg.c2 && k.cfg.c2.m ? chip(TN, k.cfg.c2.m, k.cfg.c2.dir, k.opp) : ''}${own ? chip(TN, own, 'high', k.team) : ''}</div>
+      <table class="labt"><tr><th></th><th>Line</th><th>L10</th><th>L20</th><th>Szn</th><th>Model</th><th>Odds</th></tr>
+      <tr class="alt"><td><b>Alt</b></td><td><b>${k.alt + 0.5}+</b> <span class="xs muted">${esc(st[1].toLowerCase())}</span></td><td>${k.a10[0]}/${k.a10[1]}</td><td>${k.a20[0]}/${k.a20[1]}</td><td>${k.aS[0]}/${k.aS[1]}</td><td><b>${k.pa != null ? pct(k.pa) : '–'}</b></td><td><b>${need(k.pa)}+</b></td></tr>
+      <tr><td>Main</td><td>Over ${k.main}</td><td>${k.m10[0]}/${k.m10[1]}</td><td>–</td><td>${k.mS[0]}/${k.mS[1]}</td><td>${k.pm != null ? pct(k.pm) : '–'}</td><td>${need(k.pm)}+</td></tr></table></div>`; };
+
+  /* ---- the ready-made strategies ---- */
+  const REC = RECIPES.map(cfg => ({ cfg, picks: picksFor(cfg), bt: null }));
+  const dayTxt = day ? new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const recordHtml = r => { const [a, b] = r.bt; const gain = a.n && a.bn ? (a.h / a.n - a.bh / a.bn) * 100 : 0;
+    return `Record (85% alt line): ${recLine('this season', a)} · ${recLine('last season', b)} · break-even odds ${beOdds(a)} this season. The same players v any opponent: ${a.bn ? pct(a.bh / a.bn) : '–'} (${gain >= 0 ? '+' : ''}${gain.toFixed(1)} pts from the matchup).`; };
+  const drawRec = () => { const tot = REC.reduce((t, r) => t + r.picks.length, 0), shown = view === 'all' || view === 'own' ? REC : REC.filter(r => r.cfg.id === view);
+    $('#labrec').innerHTML = `<h2 style="margin:6px 0 4px">${games.length ? `Tonight's strategy plays · ${esc(dayTxt)}` : 'No upcoming games'}</h2>
+      <p class="xs muted" style="margin:0 0 6px">${tot} play${tot === 1 ? '' : 's'} from ${REC.filter(r => r.picks.length).length} of ${REC.length} strategies, ${games.length} game${games.length === 1 ? '' : 's'}. Alt line = the highest line he cleared in 85%+ of his last 20. <b>Odds</b> = the lowest price worth taking (EV+ if the model is right).</p>
+      <div class="seg wrap labview"><button type="button" data-lv="all" class="${view === 'all' || view === 'own' ? 'on' : ''}">All (${tot})</button>${REC.map(r => `<button type="button" data-lv="${r.cfg.id}" class="${view === r.cfg.id ? 'on' : ''}">${esc(r.cfg.name)} (${r.picks.length})</button>`).join('')}</div>
+      ${shown.map(r => `<section class="labrecipe"><div class="labrh"><b>${esc(r.cfg.name)}</b> <span class="xs muted">${esc(statOf(r.cfg.stat)[1])} · ${r.cfg.pos.join('/')} · ${r.cfg.minMin}+ min${r.cfg.starters ? ' · starters' : ''}</span>
+          <p class="xs muted" style="margin:2px 0">${esc(r.cfg.why)} Opponent: top ${r.cfg.c1.n} that ${dirWords(r.cfg.c1.m, r.cfg.c1.dir)} ${esc(metWords(r.cfg.c1.m))}${r.cfg.c2 && r.cfg.c2.m ? `, and ${r.cfg.c2.dir === 'high' ? 'top' : 'bottom'} ${r.cfg.c2.n} for ${esc(metWords(r.cfg.c2.m))}` : ''}.</p>
+          <p class="xs labrecord" data-lrec="${r.cfg.id}">${r.bt ? recordHtml(r) : 'Working out its record…'}</p>
+          <button type="button" class="linkbtn xs" data-lcust="${r.cfg.id}">Customise this one ›</button></div>
+        ${r.picks.length ? r.picks.map(pickHtml).join('') : '<p class="xs muted" style="margin:4px 0 10px">No plays tonight (no opponent fits, or no player clears the bar).</p>'}</section>`).join('')}`; };
+  drawRec();
+  // records: one strategy at a time so the page stays responsive
+  (async () => { for (const r of REC) { await new Promise(res => setTimeout(res, 0)); r.bt = [backtest(r.cfg, S), backtest(r.cfg, S - 1)]; const el = root.querySelector(`[data-lrec="${r.cfg.id}"]`); if (el) el.innerHTML = recordHtml(r); } })();
+
+  /* ---- build your own ---- */
+  const condHtml = (k, c) => `<div class="labcond"><b>${k === 'c1' ? 'Condition 1' : 'Condition 2'}</b> <span class="xs muted">the opponent is in the</span>
+    <select class="in" data-lc="${k}" data-f="dir"><option value="high"${c.dir === 'high' ? ' selected' : ''}>top</option><option value="low"${c.dir === 'low' ? ' selected' : ''}>bottom</option></select>
+    <select class="in" data-lc="${k}" data-f="n">${[5, 8, 10, 15].map(n => `<option${+c.n === n ? ' selected' : ''}>${n}</option>`).join('')}</select>
+    <span class="xs muted">for</span> <select class="in" data-lc="${k}" data-f="m">${k === 'c2' ? `<option value=""${!c.m ? ' selected' : ''}>(no second condition)</option>` : ''}${MET.map(m => `<option value="${m[0]}"${c.m === m[0] ? ' selected' : ''}>${esc(m[1])}</option>`).join('')}</select>
+    <p class="xs muted labexp">${c.m ? `= the ${c.n} teams that ${dirWords(c.m, c.dir)} ${esc(metWords(c.m))} this season` : 'Only condition 1 is used.'}</p></div>`;
+  const drawFilters = () => { $('#labf').innerHTML = `<label class="field">Start from <select class="in" data-lstart><option value="">(keep my settings)</option>${RECIPES.map(r => `<option value="${r.id}">${esc(r.name)}</option>`).join('')}</select></label>
+    <p class="xs" style="margin:8px 0 6px"><b>1. The opponent</b></p>${condHtml('c1', s.c1)}${condHtml('c2', s.c2 || { m: '', dir: 'low', n: 10 })}
+    <p class="xs" style="margin:10px 0 4px"><b>2. The players</b></p>
+    <div class="labpos">${POS.map(q => `<label class="chip${s.pos.includes(q) ? ' on' : ''}"><input type="checkbox" data-lpos="${q}"${s.pos.includes(q) ? ' checked' : ''}> ${q}</label>`).join('')}</div>
+    <p class="xs muted" style="margin:2px 0 6px">The listed position (some players are only listed as G or F).</p>
+    <label class="field">Average minutes (last 10) at least <input class="in" type="number" min="0" max="44" step="1" inputmode="numeric" data-lf="minMin" value="${s.minMin}"></label>
+    <label class="xs" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" data-lf="starters"${s.starters ? ' checked' : ''}> Starters only (started 7+ of his last 10)</label>
+    <p class="xs" style="margin:10px 0 4px"><b>3. The bet</b></p>
+    <div class="recrow"><label class="field">Stat <select class="in" data-lf="stat">${STATS.map(x => `<option value="${x[0]}"${s.stat === x[0] ? ' selected' : ''}>${x[1]}</option>`).join('')}</select></label>
+    <label class="field">Alt line he clears in <select class="in" data-lf="conf">${[75, 80, 85, 90, 95].map(c => `<option value="${c}"${+s.conf === c ? ' selected' : ''}>${c}%+</option>`).join('')}</select></label></div>`; };
+  const drawOwnNow = () => { const pk = picksFor(s); $('#labnow').innerHTML = `<h3 style="margin:12px 0 4px">Your strategy tonight (${pk.length})</h3>${pk.length ? pk.map(pickHtml).join('') : '<p class="xs muted">Nobody fits tonight. Loosen a condition (top 15, one condition, more positions, fewer minutes).</p>'}`; };
+  const drawBt = () => { $('#labbt').innerHTML = `<h3 style="margin:14px 0 4px">Test it</h3><p class="xs muted" style="margin:0 0 8px">Every game this season and last; each pick only uses what was known before the game.</p>
+      <label class="field">Typical odds you'd get <input class="in" data-lbodds type="text" inputmode="decimal" value="${esc(s.odds || '1.10')}" style="width:90px"></label>
+      <button type="button" class="btn" data-lbrun>Run the test</button><div data-lbout></div>`; };
+  const runBt = () => { const out = $('[data-lbout]'), dec = Number(String(s.odds || '1.10').replace(',', '.')) || 1.1, rows = [S, S - 1].map(season => [season, backtest(s, season)]);
+    const line = (lab, n, h) => (n ? `<tr><td>${lab}</td><td>${n}</td><td><b>${pct(h / n)}</b></td><td>${(n / h).toFixed(3)}</td><td class="${h * dec - n >= 0 ? 'pos' : 'neg'}">${(h * dec - n >= 0 ? '+' : '')}${(h * dec - n).toFixed(1)}u</td></tr>` : `<tr><td>${lab}</td><td>0</td><td>–</td><td>–</td><td>–</td></tr>`);
+    const lab = season => `${season - 1}/${String(season).slice(2)}`;
+    out.innerHTML = `<table class="labt labbt"><tr><th></th><th>Picks</th><th>Won</th><th>Break-even odds</th><th>At ${dec.toFixed(2)}, 1u each</th></tr>
+      ${rows.map(([season, r]) => `${line(`<b>Your strategy</b> ${lab(season)}`, r.n, r.h)}${line(`Same players, any opponent ${lab(season)}`, r.bn, r.bh)}`).join('')}</table>
+      <p class="xs muted">If your strategy doesn't beat "same players, any opponent", the opponent conditions aren't adding anything. Break-even odds = the price you need just to not lose.</p>
+      ${rows[0][1].picks.length ? `<details><summary class="xs"><b>The ${Math.min(30, rows[0][1].picks.length)} latest picks this season</b></summary><table class="labt">${rows[0][1].picks.slice(0, 30).map(k => `<tr><td>${esc(k.d.slice(5))}</td><td>${esc(k.name)} v ${esc(k.opp)}</td><td>${k.alt + 0.5}+</td><td>${k.got}</td><td>${k.hit ? '✅' : '❌'}</td></tr>`).join('')}</table></details>` : ''}`; };
+  drawFilters(); drawOwnNow(); drawBt();
+  const refresh = () => { save(s); drawOwnNow(); const o = $('[data-lbout]'); if (o && o.innerHTML) runBt(); };
+  const setView = v => { view = v; try { localStorage.setItem(VIEW, v); } catch { /* this visit */ } drawRec(); };
+  root.addEventListener('change', e => { const t = e.target;
+    if (t.matches('[data-lstart]')) { if (t.value) { const r = RECIPES.find(x => x.id === t.value); s = { ...r, pos: [...r.pos], c1: { ...r.c1 }, c2: { ...r.c2 }, odds: s.odds }; drawFilters(); refresh(); } }
+    else if (t.matches('[data-lc]')) { const k = t.dataset.lc; s[k] = { ...(s[k] || { m: '', dir: 'low', n: 10 }), [t.dataset.f]: t.dataset.f === 'n' ? +t.value : t.value }; drawFilters(); refresh(); }
+    else if (t.matches('[data-lpos]')) { const q = t.dataset.lpos; s.pos = t.checked ? [...new Set([...s.pos, q])] : s.pos.filter(x => x !== q); drawFilters(); refresh(); }
+    else if (t.matches('[data-lf]')) { const f = t.dataset.lf; s[f] = t.type === 'checkbox' ? t.checked : t.value; refresh(); }
+    else if (t.matches('[data-lbodds]')) { s.odds = t.value; save(s); const o = $('[data-lbout]'); if (o && o.innerHTML) runBt(); } });
+  root.addEventListener('click', e => { const t = e.target;
+    const lv = t.closest('[data-lv]'); if (lv) { setView(lv.dataset.lv); return; }
+    const cu = t.closest('[data-lcust]'); if (cu) { const r = RECIPES.find(x => x.id === cu.dataset.lcust); s = { ...r, pos: [...r.pos], c1: { ...r.c1 }, c2: { ...r.c2 }, odds: s.odds }; save(s); drawFilters(); drawOwnNow(); $('#labown').open = true; $('#labown').scrollIntoView({ block: 'start' }); return; }
+    const b = t.closest('[data-lbrun]'); if (b) { b.textContent = 'Testing…'; setTimeout(() => { runBt(); b.textContent = 'Run the test again'; }, 30); } });
+}
+
+return { RECIPES, viewLab };
+})();
 __m['game-jingle'] = (() => {
 // Update 145 (owner, 8 Dec): "Jingle Jump", a festive bouncing game on its own page from the main menu (all original art).
 // Santa bounces up candy-cane steps. Some steps slide, some crack and snap. Presents are springs (a big jump), a sleigh flies you up,
@@ -15106,6 +15314,7 @@ const { viewNflRecommended } = __m['v-nfl-recommended'];
 const { viewNflFinder } = __m['v-nfl-finder'];
 const { viewNflPerformance, viewNflEv } = __m['v-nfl-model'];
 const { viewSports } = __m['v-sports'];
+const { viewLab } = __m['v-lab'];
 const { mountFestive } = __m['festive'];
 const { viewGame } = __m['game-jingle'];
 const { viewStart } = __m['v-start'];
@@ -15223,7 +15432,7 @@ const HIDDEN_MODEL = w => (w.sport === 'nfl' && ['picks', 'performance', 'plays'
 const OLD_HOME = w => (w.sport === 'football' && w.page === 'football' ? '#/start' : w.sport === 'nfl' && w.page === 'home' ? '#/nfl/start' : w.sport === 'nba' && w.page === 'home' ? '#/nba/start' : null);
 // Find Plays groups the ranked hit-rate list (Finder) and the match-by-match lists (Plays) as two tabs of one journey.
 const FP = { football: [['rec', "Hiwi's Section", '#/rec'], ['finder', 'Hit rates', '#/finder'], ['plays', 'By match', '#/plays']], nba: [['rec', "Hiwi's Section", '#/nba/rec'], ['finder', 'Hit rates', '#/nba/finder'], ['plays', 'By match', '#/nba/plays']], nfl: [['rec', "Hiwi's Section", '#/nfl/rec'], ['finder', 'Hit rates', '#/nfl/finder']] };
-const fpNav = w => { const t = FP[w.sport]; const pg = w.page; if (pg === 'rec' || pg === 'acca' || pg === 'form' || pg === 'bb' || pg === 'saved' || pg === 'strict' || pg === 'singles' || pg === 'teams') return ''; /* those pages carry their own Singles / Acca Builder tabs */ if (!t || t.length < 2 || !t.some(([k]) => k === pg)) return '';
+const fpNav = w => { const t = FP[w.sport]; const pg = w.page; if (pg === 'rec' || pg === 'acca' || pg === 'form' || pg === 'bb' || pg === 'saved' || pg === 'strict' || pg === 'singles' || pg === 'teams' || pg === 'lab') return ''; /* those pages carry their own Singles / Acca Builder tabs */ if (!t || t.length < 2 || !t.some(([k]) => k === pg)) return '';
   return `<nav class="fpnav" aria-label="Plays"><span class="xs muted">Plays:</span><div class="seg">${t.map(([k, l, h]) => `<a href="${h}" class="${k === pg ? 'on' : ''}" ${k === pg ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</div></nav>`; };
 // Back to Plays (owner request 21 Oct, evening): tapping a player's name remembers the page and its scroll position; returning to that page
 // (the Back to Plays button or the browser's Back) restores it. Find Your Own also restores its exact card order (see v-hiwi.js).
@@ -15267,7 +15476,7 @@ async function render() {
     if (w.sport === 'nba' && nba.status === 'loading') { body.innerHTML = SKEL; return; }
     if (w.sport === 'nba' && nba.status === 'error') { body.innerHTML = loadFail(nba.error); return finish(); }
     if (w.sport === 'nba') {
-      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nba'), acca: x => viewAcca(x, 'nba'), form: x => viewHitRates(x, 'nba'), bb: x => viewBuilders(x, 'nba'), saved: x => viewSaved(x, 'nba'), strict: x => { setStrict('nba', true); return viewRecommended(x, 'nba'); }, singles: x => viewRecommended(x, 'nba'), teams: x => viewRecommended(x, 'nba', { teams: true }), research: x => viewResearch(x, 'nba', w.arg), start: x => viewStart(x, 'nba'), value: x => viewNbaValue(x, w.r), search: viewNbaSearch, player: x => viewNbaPlayer(x, w.arg), fixtures: viewNbaFixtures, hiwi: x => viewHiwi(x, w.r, 'nba'), finder: x => viewNbaFinder(x, w.r), plays: x => viewNbaPlays(x, w.r), matchups: x => viewNbaMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNbaFixtures;
+      const V = { model: viewModel, myplays: viewMyPlays, rec: x => viewRecommended(x, 'nba'), acca: x => viewAcca(x, 'nba'), form: x => viewHitRates(x, 'nba'), bb: x => viewBuilders(x, 'nba'), saved: x => viewSaved(x, 'nba'), strict: x => { setStrict('nba', true); return viewRecommended(x, 'nba'); }, singles: x => viewRecommended(x, 'nba'), teams: x => viewRecommended(x, 'nba', { teams: true }), lab: x => viewLab(x), research: x => viewResearch(x, 'nba', w.arg), start: x => viewStart(x, 'nba'), value: x => viewNbaValue(x, w.r), search: viewNbaSearch, player: x => viewNbaPlayer(x, w.arg), fixtures: viewNbaFixtures, hiwi: x => viewHiwi(x, w.r, 'nba'), finder: x => viewNbaFinder(x, w.r), plays: x => viewNbaPlays(x, w.r), matchups: x => viewNbaMatchups(x, w.r), about: x => viewAbout(x, w.r) }[w.page] || viewNbaFixtures;
       await V(body); return finish();
     }
     if (!w.sport) return void (w.page === 'game' ? viewGame(body) : viewSports(body));
