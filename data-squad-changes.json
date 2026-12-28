@@ -1,6 +1,6 @@
 {
 "schema": 1,
-"updated": "2026-12-27",
+"updated": "2026-12-28",
 "source": "Wikipedia club articles (CC BY-SA 4.0), compared night by night",
 "note": "A player leaving a list may have been sold, released, retired or loaned out: the list does not say which.",
 "items": [
@@ -1091,6 +1091,30 @@
 "from": "Inter Miami",
 "to": null,
 "kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-28",
+"league": "epl",
+"player": "Julián Araujo",
+"from": "AFC Bournemouth",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-28",
+"league": "mls",
+"player": "Jack Elliott",
+"from": null,
+"to": "Chicago Fire",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-28",
+"league": "mls",
+"player": "Jack Elliott",
+"from": null,
+"to": "Austin FC",
+"kind": "joined the squad list"
 }
 ]
 }
