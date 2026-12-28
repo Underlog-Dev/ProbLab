@@ -1115,6 +1115,22 @@
 "from": null,
 "to": "Austin FC",
 "kind": "joined the squad list"
+},
+{
+"date": "2026-12-28",
+"league": "mls",
+"player": "Noah Allen",
+"from": "Chicago Fire",
+"to": "Chicago Fire",
+"kind": "loan status changed"
+},
+{
+"date": "2026-12-28",
+"league": "mls",
+"player": "Rafael Santos",
+"from": "St. Louis City SC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
 }
 ]
 }
