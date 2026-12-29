@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "updated": "2026-12-29T13:09:18Z",
+ "updated": "2026-12-29T19:55:29Z",
  "current_season": 2027,
  "seasons": [
   2021,
@@ -266,8 +266,8 @@
   {
    "group": "GSW",
    "file": "data-nba-logs-GSW.json",
-   "players": 18,
-   "rows": 5142
+   "players": 16,
+   "rows": 4216
   },
   {
    "group": "HOU",
@@ -386,8 +386,8 @@
   {
    "group": "WAS",
    "file": "data-nba-logs-WAS.json",
-   "players": 19,
-   "rows": 4049
+   "players": 21,
+   "rows": 4975
   }
  ],
  "counts": {
