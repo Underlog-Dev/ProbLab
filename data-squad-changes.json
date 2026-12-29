@@ -1147,6 +1147,14 @@
 "from": "LA Galaxy",
 "to": null,
 "kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-29",
+"league": "mls",
+"player": "Matthew Van Horn",
+"from": null,
+"to": "Austin FC",
+"kind": "joined the squad list"
 }
 ]
 }
