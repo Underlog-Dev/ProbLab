@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="2d0ff277ee4c">
+<meta name="proplab-build" content="02939dc87dfd">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1152,6 +1152,7 @@ button.pxv{border:0;cursor:pointer}
 .labsname{display:inline-block;font-size:11px;padding:2px 7px;border-radius:999px;background:rgba(120,170,255,.14);margin:0 4px 3px 0;line-height:1.35}.labsname.mine{background:rgba(52,211,153,.16)}
 .labsave{margin-top:8px;min-height:40px}.labsave.on{border-color:#ffd54a;color:#ffd54a}
 .labstrat{margin:8px 0;padding:10px 12px}.labper td,.labper th{font-size:11.5px}.labsavebox{margin:12px 0;padding:10px;border:1px dashed var(--line);border-radius:10px}
+.labtog{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.labtog .chip{min-height:36px;padding:6px 10px;font-size:12.5px}.labtog .chip.on{background:#ffd54a;color:#0a0d12;border-color:#ffd54a;font-weight:700}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -14639,13 +14640,14 @@ const KEY = 'proplab.lab.nba.v4', VIEW = 'proplab.labview.nba.v3', SAVED = 'prop
 const dd = r => ((r.pts >= 10) + (r.reb >= 10) + (r.ast >= 10) + (r.stl >= 10) + (r.blk >= 10) >= 2 ? 1 : 0);
 const TEAMK = ['pts', 'reb', 'ast', 'tpm', 'stl', 'blk', 'tov', 'fgm', 'ftm', 'fg2m'], DVK = [...TEAMK, 'dd'];
 // the bet: [key, label, getter, parts (team box stats it is made of; null = none), the model's market key]
-const STATS = [['pts', 'Points', r => r.pts, ['pts'], 'pts'], ['reb', 'Rebounds', r => r.reb, ['reb'], 'reb'], ['ast', 'Assists', r => r.ast, ['ast'], 'ast'],
+const STATS = [['pts', 'Points', r => r.pts, ['pts'], 'pts'], ['ast', 'Assists', r => r.ast, ['ast'], 'ast'], ['reb', 'Rebounds', r => r.reb, ['reb'], 'reb'],
   ['tpm', '3-pointers made', r => r.tpm, ['tpm'], 'tpm'], ['fg2m', '2-pointers made', r => r.fgm - r.tpm, ['fg2m'], 'f2m'], ['fgm', 'Field goals made', r => r.fgm, ['fgm'], 'fgm'],
   ['ftm', 'Free throws made', r => r.ftm, ['ftm'], 'ftm'], ['pra', 'Pts + Reb + Ast', r => r.pts + r.reb + r.ast, ['pts', 'reb', 'ast'], 'pra'], ['pr', 'Pts + Reb', r => r.pts + r.reb, ['pts', 'reb'], 'pr'],
   ['pa', 'Pts + Ast', r => r.pts + r.ast, ['pts', 'ast'], 'pa'], ['ra', 'Reb + Ast', r => r.reb + r.ast, ['reb', 'ast'], 'ra'], ['stl', 'Steals', r => r.stl, ['stl'], 'stl'],
   ['blk', 'Blocks', r => r.blk, ['blk'], 'blk'], ['sb', 'Steals + Blocks', r => r.stl + r.blk, ['stl', 'blk'], 'sb'], ['tov', 'Turnovers', r => r.tov, ['tov'], 'tov'],
   ['dd', 'Double-double', dd, null, 'dd']];
 const statOf = k => STATS.find(s => s[0] === k) || STATS[0];
+const MKI = k => STATS.findIndex(s => s[0] === k); // market order: Points, Assists, Rebounds first
 const GRP = { PG: 'G', SG: 'G', G: 'G', SF: 'F', PF: 'F', F: 'F', C: 'C' }, FINE = new Set(['PG', 'SG', 'SF', 'PF', 'C']), GNAME = { G: 'guards', F: 'forwards', C: 'centres', all: 'all positions' };
 const GPOS = { all: ['PG', 'SG', 'G', 'SF', 'F', 'PF', 'C'], G: ['PG', 'SG', 'G'], F: ['SF', 'F', 'PF'], C: ['C'] };
 // opponent measures: [key, label, short, words when top (high), words when bottom (low)]
@@ -14684,7 +14686,8 @@ const condText = c => { if (!c || !c.m) return ''; if (c.m === 'opp_b2b') return
 const libName = r => `${statOf(r.mk)[1]} · ${GNAME[r.gp]} · ${r.c.map(condText).join(' + ')}`;
 // library entries as Lab strategies
 const LIB = LAB_LIB.map(r => ({ id: r.id, lib: true, stat: r.mk, pos: GPOS[r.gp], gp: r.gp, minMin: 15, starters: false, conf: 85, c: r.c, pf: { ...NOPF }, per: r.per, dz: r.dz, name: libName(r) }));
-const LIB_MK = [...new Set(LIB.map(r => r.stat))];
+const LIB_MK = [...new Set(LIB.map(r => r.stat))].sort((a, b) => MKI(a) - MKI(b));
+LIB.sort((a, b) => MKI(a.stat) - MKI(b.stat) || b.dz - a.dz);
 const DEF = { from: '', stat: 'reb', pos: [...POS], minMin: 15, starters: false, conf: 85, c: [{ m: 'stat_a', dir: 'high', n: 10 }, { m: '' }], pf: { ...NOPF }, odds: '1.10' };
 const copyCfg = r => ({ from: r.id || '', stat: r.stat, pos: [...r.pos], minMin: r.minMin, starters: !!r.starters, conf: r.conf || 85, c: [{ ...(r.c[0] || { m: '' }) }, { ...(r.c[1] || { m: '' }) }], pf: { ...NOPF, ...(r.pf || {}) } });
 
@@ -14745,7 +14748,8 @@ function fitsPlayer(cfg, p, prev, st, ctx) {
 async function viewLab(root) {
   const S = latestSeason(), A = usAdapter('nba'); let s = { ...DEF, ...lsGet(KEY, {}) }; s.c = (s.c && s.c.length ? s.c : DEF.c).slice(0, 2); while (s.c.length < 2) s.c.push({ m: '' }); s.pf = { ...NOPF, ...(s.pf || {}) };
   let view = lsGet(VIEW, 'tonight'); if (!['tonight', 'strats', 'own', 'saved'].includes(view)) view = 'tonight';
-  const ui = { game: 'all', mk: 'all', cross: false, off: 0, strat: '', smk: 'all', ...lsGet(UI, {}) };
+  const ui = { game: 'all', mks: [], cross: false, strat: '', smks: [], offs: {}, ...lsGet(UI, {}) }; delete ui.mk; delete ui.smk; delete ui.off;
+  if (!Array.isArray(ui.mks)) ui.mks = []; if (!Array.isArray(ui.smks)) ui.smks = []; if (!ui.offs || typeof ui.offs !== 'object') ui.offs = {};
   let saved = lsGet(SAVED, []), mine = lsGet(MINE, []);
   root.innerHTML = `<section class="sec labpg"><h1 style="margin:0">Strategy Lab</h1>
     <p class="muted" style="margin:4px 0 6px">A place to trial matchup strategies. It does <b>not</b> change PropLab's model: the model's % is only shown beside each play.</p>
@@ -14798,7 +14802,7 @@ async function viewLab(root) {
           out.push({ g, p, team, opp, ctx, mates, am: avg(R.slice(0, 10).map(r => r.min)), mk: mkKey, alt, main, vals, strats: hits, cand: candOf(p.id, g.id, st[4]) }); } } }
     const pa = k => { const r = k.cand ? evalAt(k.cand, k.alt, 'over') : null; return r && Number.isFinite(r.p) ? r.p : 0; };
     out.forEach(k => { k.pa0 = pa(k); });
-    return out.sort((a, b) => b.strats.length - a.strats.length || b.pa0 - a.pa0);
+    return out.sort((a, b) => b.strats.length - a.strats.length || MKI(a.mk) - MKI(b.mk) || b.pa0 - a.pa0);
   }
   let PLAYS = tonightPlays();
 
@@ -14808,7 +14812,7 @@ async function viewLab(root) {
   const keyOf = k => `${k.p.id}|${k.g.id}|${k.mk}`;
   const isSaved = k => saved.some(x => x.key === keyOf(k));
   function playHtml(k) {
-    const st = statOf(k.mk), c = k.ctx, word = st[1].toLowerCase(), isDd = k.mk === 'dd', off = isDd ? 0 : ui.off, L = Math.max(0.5, k.alt + off);
+    const st = statOf(k.mk), c = k.ctx, word = st[1].toLowerCase(), isDd = k.mk === 'dd', off = isDd ? 0 : (ui.offs[keyOf(k)] || 0), L = Math.max(0.5, k.alt + off);
     const hr = (line, n) => { const v = k.vals.slice(0, n); return `${v.filter(x => x > line).length}/${v.length}`; };
     const ra = k.cand ? evalAt(k.cand, L, 'over') : null, rm = k.cand && !isDd ? evalAt(k.cand, k.main, 'over') : null;
     const ro = st[3] ? rankFor(TN, 'stat_a', 'high', c, k.opp) : null, rg = rankFor(TN, 'stat_grp', 'high', c, k.opp), rp = FINE.has(k.p.pos) ? rankFor(TN, 'stat_pos', 'high', c, k.opp) : null, rpos = rp ?? rg;
@@ -14822,35 +14826,37 @@ async function viewLab(root) {
       <div class="labchips mubs">${st[3] ? chip('stat_a', 'high', c, k.opp, `${k.opp} · ${word} allowed`) : ''}${chip('stat_grp', 'high', c, k.opp, `v ${GNAME[GRP[k.p.pos]] || 'his group'}`)}${rp ? chip('stat_pos', 'high', c, k.opp, `v ${k.p.pos === 'C' ? 'centres' : k.p.pos + 's'}`) : ''}${extra.join('')}</div>
       ${clash ? `<p class="xs labclash">Mixed matchup: ${ord(ro)} overall but ${ord(rpos)} against his position. In the research the overall rank was the better guide.</p>` : ''}
       <p class="xs muted" style="margin:4px 0">${flags}</p>
+      ${isDd ? '' : `<div class="labstep" style="margin:4px 0"><span class="xs">Alt line</span><button type="button" class="btn" data-loff="-1" data-lk="${esc(keyOf(k))}" aria-label="Lower this play's alt line">−</button><b>${off > 0 ? '+' : ''}${off}</b><button type="button" class="btn" data-loff="1" data-lk="${esc(keyOf(k))}" aria-label="Raise this play's alt line">+</button></div>`}
       ${isDd ? `<table class="labt"><tr><th></th><th>L10</th><th>L20</th><th>Szn</th><th>Model</th><th>Odds</th></tr><tr class="alt"><td><b>Double-double</b></td><td>${hr(0.5, 10)}</td><td>${hr(0.5, 20)}</td><td>${hr(0.5, 999)}</td><td><b>${ra ? pct(ra.p) : '–'}</b></td><td><b>${need(ra && ra.p)}+</b></td></tr></table>`
         : `<table class="labt"><tr><th></th><th>Line</th><th>L10</th><th>L20</th><th>Szn</th><th>Model</th><th>Odds</th></tr>
       <tr class="alt"><td><b>Alt${off ? ` ${off > 0 ? '+' : ''}${off}` : ''}</b></td><td><b>${L + 0.5}+</b></td><td>${hr(L, 10)}</td><td>${hr(L, 20)}</td><td>${hr(L, 999)}</td><td><b>${ra ? pct(ra.p) : '–'}</b></td><td><b>${need(ra && ra.p)}+</b></td></tr>
       <tr><td>Main</td><td>Over ${k.main}</td><td>${hr(k.main, 10)}</td><td>${hr(k.main, 20)}</td><td>${hr(k.main, 999)}</td><td>${rm ? pct(rm.p) : '–'}</td><td>${need(rm && rm.p)}+</td></tr></table>`}
       <button type="button" class="btn labsave${isSaved(k) ? ' on' : ''}" data-lsave="${esc(keyOf(k))}">${isSaved(k) ? '★ Saved' : '☆ Save play'}</button></div>`;
   }
-  const filtered = () => PLAYS.filter(k => (ui.game === 'all' || String(k.g.id) === ui.game) && (ui.mk === 'all' || k.mk === ui.mk) && (!ui.cross || k.strats.length >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat)));
+  const filtered = () => PLAYS.filter(k => (ui.game === 'all' || String(k.g.id) === ui.game) && (!ui.mks.length || ui.mks.includes(k.mk)) && (!ui.cross || k.strats.length >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat)));
   const dayTxt = day ? new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const LIMIT = 60; let shown = LIMIT;
   function drawTonight() {
-    const list = filtered(), mks = [...new Set(PLAYS.map(k => k.mk))], sname = ui.strat ? (allStrats().find(r => r.id === ui.strat) || {}).name : '';
+    const list = filtered(), mks = [...new Set(PLAYS.map(k => k.mk))].sort((a, b) => MKI(a) - MKI(b)), sname = ui.strat ? (allStrats().find(r => r.id === ui.strat) || {}).name : '';
     return `<h2 style="margin:6px 0 4px">${games.length ? `Tonight's plays · ${esc(dayTxt)}` : 'No upcoming games'}</h2>
       <div class="labbar"><label class="field">Match <select class="in" data-lui="game"><option value="all">All ${games.length} games</option>${games.map(g => `<option value="${esc(String(g.id))}"${ui.game === String(g.id) ? ' selected' : ''}>${esc(gameTxt(g))}</option>`).join('')}</select></label>
-        <label class="field">Market <select class="in" data-lui="mk"><option value="all">All markets</option>${mks.map(m => `<option value="${m}"${ui.mk === m ? ' selected' : ''}>${esc(statOf(m)[1])}</option>`).join('')}</select></label></div>
-      <div class="labbar"><label class="xs labchk"><input type="checkbox" data-lui="cross"${ui.cross ? ' checked' : ''}> Crossovers only (2+ strategies)</label>
-        <span class="labstep"><span class="xs">Alt line</span><button type="button" class="btn" data-loff="-1" aria-label="Lower the alt line">−</button><b>${ui.off > 0 ? '+' : ''}${ui.off}</b><button type="button" class="btn" data-loff="1" aria-label="Raise the alt line">+</button></span></div>
+      </div>
+      <div class="labtog" role="group" aria-label="Markets"><button type="button" class="chip${ui.mks.length ? '' : ' on'}" data-lmk="all" aria-pressed="${!ui.mks.length}">All markets</button>${mks.map(m => `<button type="button" class="chip${ui.mks.includes(m) ? ' on' : ''}" data-lmk="${m}" aria-pressed="${ui.mks.includes(m)}">${esc(statOf(m)[1])} (${PLAYS.filter(k => k.mk === m).length})</button>`).join('')}</div>
+      <div class="labbar"><label class="xs labchk"><input type="checkbox" data-lui="cross"${ui.cross ? ' checked' : ''}> Crossovers only (2+ strategies)</label></div>
       ${ui.strat ? `<p class="xs labclash">Only plays for: ${esc(sname || '')} <button type="button" class="linkbtn xs" data-lclr>Show all</button></p>` : ''}
-      <p class="xs muted" style="margin:0 0 6px">${list.length} play${list.length === 1 ? '' : 's'}, most strategies first. A crossover = the player fits more than one strategy. Near-duplicate strategies were merged in the research, but the rest can still overlap, so a crossover is not proof of a bigger edge. Alt line = the highest line he cleared in 85%+ of his last 20; the +/- only moves it for reference. <b>Odds</b> = the lowest price worth taking if PropLab's model is right.</p>
+      <p class="xs muted" style="margin:0 0 6px">${list.length} play${list.length === 1 ? '' : 's'}, most strategies first. A crossover = the player fits more than one strategy. Near-duplicate strategies were merged in the research, but the rest can still overlap, so a crossover is not proof of a bigger edge. Alt line = the highest line he cleared in 85%+ of his last 20; each play's own −/+ moves it, for reference only. <b>Odds</b> = the lowest price worth taking if PropLab's model is right.</p>
       ${list.length ? list.slice(0, shown).map(playHtml).join('') + (list.length > shown ? `<button type="button" class="btn" data-lmore>Show ${Math.min(LIMIT, list.length - shown)} more</button>` : '') : '<p class="xs muted">No plays match these filters.</p>'}`;
   }
   const yr = s_ => `${+s_ - 1}/${String(s_).slice(2)}`;
   const perTbl = r => `<table class="labt labper"><tr><th>Season</th><th>Games</th><th>Hit</th><th>Others</th><th>Alt</th><th>Model</th></tr>${['2024', '2025', '2026', '2027'].map(k => { const v = r.per[k]; if (!v) return '';
     return `<tr><td>${yr(k)}${k === '2027' ? ' so far' : ''}</td><td>${v[0].toLocaleString('en-GB')}</td><td><b>${v[1] ?? '–'}%</b></td><td>${v[2]}%</td><td>${v[3] != null ? `${v[3]}% v ${v[4]}%` : '–'}</td><td>${v[5] != null ? `${v[5]}%` : '–'}</td></tr>`; }).join('')}</table>`;
   function drawStrats() {
-    const mks = LIB_MK.map(m => [m, LIB.filter(r => r.stat === m).length]), list = LIB.filter(r => ui.smk === 'all' || r.stat === ui.smk);
+    const mks = LIB_MK.map(m => [m, LIB.filter(r => r.stat === m).length]), list = LIB.filter(r => !ui.smks.length || ui.smks.includes(r.stat));
     const count = r => PLAYS.filter(k => k.strats.some(x => x.id === r.id)).length;
     return `<h2 style="margin:6px 0 4px">Proven strategies (${LIB.length})</h2>
       <p class="xs muted" style="margin:0 0 6px">The strict survivors of PropLab's research. Every condition was tested alone and in pairs in 16 markets (631,847 tests). To survive, a strategy had to beat every other game in its market in 2023/24-2024/25 (false-discovery control at 5% across all tests), again in 2025/26 (p &lt; 0.05), and by 2+ points in all three periods, including 2026/27, which was kept back. Only opponent conditions are here. Thresholds and near-duplicates were chosen on 2023/24-2024/25 data alone. Hit = over his main line (season average rounded down + 0.5). Alt = his 85% alt line, strategy v other games. Model = PropLab's average base % in those games. A hit rate is not proof of profit: there are no historical odds.</p>
-      <label class="field">Market <select class="in" data-lui="smk"><option value="all">All markets</option>${mks.map(([m, n]) => `<option value="${m}"${ui.smk === m ? ' selected' : ''}>${esc(statOf(m)[1])} (${n})</option>`).join('')}</select></label>
+      <div class="labtog" role="group" aria-label="Markets"><button type="button" class="chip${ui.smks.length ? '' : ' on'}" data-lsmk="all" aria-pressed="${!ui.smks.length}">All markets</button>${mks.map(([m, n]) => `<button type="button" class="chip${ui.smks.includes(m) ? ' on' : ''}" data-lsmk="${m}" aria-pressed="${ui.smks.includes(m)}">${esc(statOf(m)[1])} (${n})</button>`).join('')}</div>
+      <p class="xs muted" style="margin:0 0 6px">Showing ${list.length} of ${LIB.length}. Tap several markets to see them together.</p>
       ${mine.length ? `<h3 style="margin:12px 0 4px">My strategies (${mine.length})</h3>${mine.map(r => `<div class="card labstrat"><b>${esc(r.name)}</b><p class="xs muted" style="margin:2px 0">${esc(statOf(r.stat)[1])} · ${r.c.filter(c => c.m).map(condText).map(esc).join(' + ')}</p>
         <button type="button" class="linkbtn xs" data-lshow="${esc(r.id)}">Tonight's plays (${count(r)}) ›</button> · <button type="button" class="linkbtn xs" data-lcust="${esc(r.id)}">Edit ›</button> · <button type="button" class="linkbtn xs" data-ldelmine="${esc(r.id)}">Delete</button></div>`).join('')}` : ''}
       ${list.map(r => `<div class="card labstrat"><b>${esc(statOf(r.stat)[1])}</b> <span class="xs muted">${esc(GNAME[r.gp])}, ${r.minMin}+ min</span><p class="xs" style="margin:2px 0">Opponent: ${r.c.map(condText).map(esc).join(' + ')}</p>${perTbl(r)}
@@ -14952,15 +14958,18 @@ async function viewLab(root) {
     else if (t.matches('[data-lbodds]')) { s.odds = t.value; saveS(); if (btOpen()) runBt(); } });
   root.addEventListener('click', e => { const t = e.target;
     const lv = t.closest('[data-lv]'); if (lv) { setView(lv.dataset.lv); return; }
-    const off = t.closest('[data-loff]'); if (off) { ui.off = Math.max(-3, Math.min(3, ui.off + +off.dataset.loff)); saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    const off = t.closest('[data-loff]'); if (off) { const key = off.dataset.lk, v = Math.max(-3, Math.min(3, (ui.offs[key] || 0) + +off.dataset.loff)); if (v) ui.offs[key] = v; else delete ui.offs[key]; saveUi();
+      const card = off.closest('.labpick'), k = findPlay(key); if (card && k) card.outerHTML = playHtml(k); return; }
+    const tm = t.closest('[data-lmk]'), ts = t.closest('[data-lsmk]');
+    if (tm || ts) { const f = tm ? 'mks' : 'smks', v = (tm || ts).dataset[tm ? 'lmk' : 'lsmk']; ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; shown = LIMIT; saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lmore]')) { shown += LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lclr]')) { ui.strat = ''; saveUi(); draw(); return; }
-    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.game = 'all'; ui.mk = 'all'; ui.cross = false; saveUi(); setView('tonight'); return; }
+    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.game = 'all'; ui.mks = []; ui.cross = false; saveUi(); setView('tonight'); return; }
     const cu = t.closest('[data-lcust]'); if (cu) { const r = allStrats().find(x => x.id === cu.dataset.lcust); if (r) { s = { ...s, ...copyCfg(r), edited: false }; saveS(); } setView('own'); return; }
     const dm = t.closest('[data-ldelmine]'); if (dm) { mine = mine.filter(r => r.id !== dm.dataset.ldelmine); lsSet(MINE, mine); PLAYS = tonightPlays(); draw(); return; }
     const sv = t.closest('[data-lsave]'); if (sv) { const key = sv.dataset.lsave;
       if (saved.some(x => x.key === key)) saved = saved.filter(x => x.key !== key);
-      else { const k = findPlay(key); if (k) saved.push({ key, pid: k.p.id, gid: k.g.id, date: k.g.date, name: k.p.name, team: k.team, opp: k.opp, mk: k.mk, alt: k.mk === 'dd' ? 0.5 : Math.max(0.5, k.alt + ui.off), main: k.main, strats: k.strats.map(r => (r.mine ? `Mine: ${r.name}` : r.c.map(condText).join(' + '))), at: Date.now() }); }
+      else { const k = findPlay(key); if (k) saved.push({ key, pid: k.p.id, gid: k.g.id, date: k.g.date, name: k.p.name, team: k.team, opp: k.opp, mk: k.mk, alt: k.mk === 'dd' ? 0.5 : Math.max(0.5, k.alt + (ui.offs[key] || 0)), main: k.main, strats: k.strats.map(r => (r.mine ? `Mine: ${r.name}` : r.c.map(condText).join(' + '))), at: Date.now() }); }
       lsSet(SAVED, saved); drawTabs(); const on = saved.some(x => x.key === key); root.querySelectorAll('[data-lsave]').forEach(b => { if (b.dataset.lsave !== key) return; b.classList.toggle('on', on); b.textContent = on ? '★ Saved' : '☆ Save play'; }); return; }
     const un = t.closest('[data-lunsave]'); if (un) { saved = saved.filter(x => x.key !== un.dataset.lunsave); lsSet(SAVED, saved); draw(); return; }
     if (t.closest('[data-lsavemine]')) { const nm = ($('[data-lname]').value || '').trim(), msg = $('[data-lsavemsg]'); const c = s.c.filter(x => x.m);
