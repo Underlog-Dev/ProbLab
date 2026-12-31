@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="proplab-build" content="b82a06bea060">
+<meta name="proplab-build" content="a3f68ad3c7c2">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0d12">
 <meta name="color-scheme" content="dark">
@@ -1162,6 +1162,9 @@ button.pxv{border:0;cursor:pointer}
 .labt.free{table-layout:auto}.labt.free th,.labt.free td{width:auto!important}.labt.free th{font-size:10.5px}
 .labstrat>summary{cursor:pointer;line-height:1.5}.labstrat details.labstrat{margin:6px 0;padding:8px 10px}
 .labfgrp{margin:4px 0;padding:4px 0;border-top:1px solid rgba(127,127,127,.2)}.labfgrp>summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+/* Update 161 (31 Dec): the Lab's player list (all ticked by default) */
+.labpl{margin:6px 0;padding:6px 10px;border:1px solid rgba(127,127,127,.25);border-radius:10px}.labpl>summary{cursor:pointer;min-height:36px;display:flex;align-items:center}
+.labpl .labchk{margin:2px 0}
 
 </style>
 <title>PropLab – football stats and player-prop research</title>
@@ -14758,6 +14761,9 @@ async function viewLab(root) {
   const S = latestSeason(), A = usAdapter('nba'); let s = { ...DEF, ...lsGet(KEY, {}) }; s.c = (s.c && s.c.length ? s.c : DEF.c).slice(0, 2); while (s.c.length < 2) s.c.push({ m: '' }); s.pf = { ...NOPF, ...(s.pf || {}) };
   let view = lsGet(VIEW, 'tonight'); if (!['tonight', 'strats', 'own', 'saved'].includes(view)) view = 'tonight';
   const ui = { game: 'all', mks: [], cross: false, strat: '', smks: [], offs: {}, ...lsGet(UI, {}) }; delete ui.mk; delete ui.smk; delete ui.off; ui.strat = ''; // Update 161 (owner, 30 Dec): a one-strategy view only lasts until you leave it
+  // Update 161 (owner, 31 Dec): tick several options at once and untick them. Matches, markets = the ticked ones (none ticked = all);
+  // players = all ticked by default, untick to hide. Matches and players are for this slate only, so they are not kept between visits.
+  ui.games = []; ui.xpl = []; ui.bgames = []; ui.bxpl = []; delete ui.game;
   if (!Array.isArray(ui.mks)) ui.mks = []; if (!Array.isArray(ui.smks)) ui.smks = []; if (!ui.offs || typeof ui.offs !== 'object') ui.offs = {};
   let saved = lsGet(SAVED, []), mine = lsGet(MINE, []);
   root.innerHTML = `<section class="sec labpg"><h1 style="margin:0">Strategy Lab</h1>
@@ -14842,19 +14848,26 @@ async function viewLab(root) {
       <tr><td>Main</td><td>Over ${k.main}</td><td>${hr(k.main, 10)}</td><td>${hr(k.main, 20)}</td><td>${hr(k.main, 999)}</td><td>${rm ? pct(rm.p) : '–'}</td><td>${need(rm && rm.p)}+</td></tr></table>`}
       <button type="button" class="btn labsave${isSaved(k) ? ' on' : ''}" data-lsave="${esc(keyOf(k))}">${isSaved(k) ? '★ Saved' : '☆ Save play'}</button></div>`;
   }
-  const filtered = () => PLAYS.filter(k => (ui.game === 'all' || String(k.g.id) === ui.game) && (!ui.mks.length || ui.mks.includes(k.mk)) && (!ui.cross || k.strats.length >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat)));
+  const filtered = skip => PLAYS.filter(k => (skip === 'game' || !ui.games.length || ui.games.includes(String(k.g.id))) && (skip === 'mk' || !ui.mks.length || ui.mks.includes(k.mk))
+    && (skip === 'player' || !ui.xpl.includes(String(k.p.id))) && (!ui.cross || k.strats.length >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat)));
   const dayTxt = day ? new Date(day + 'T12:00:00Z').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const LIMIT = 60; let shown = LIMIT;
   function drawTonight() {
+    const countBy = (skip, key) => { const m = new Map(), l = filtered(skip); for (const k of l) { const v = key(k); m.set(v, (m.get(v) || 0) + 1); } return [l, m]; };
+    const [noMk, byMk] = countBy('mk', k => k.mk), [noGame, byGame] = countBy('game', k => String(k.g.id)), [noPl] = countBy('player', k => String(k.p.id));
+    const chips = (key, attr, opts, all, allN) => `<div class="labtog" role="group" aria-label="${esc(all)}"><button type="button" class="chip${ui[key].length ? '' : ' on'}" data-${attr}="all" aria-pressed="${!ui[key].length}">${esc(all)} (${allN})</button>${opts.map(([v, l, n]) => `<button type="button" class="chip${ui[key].includes(v) ? ' on' : ''}" data-${attr}="${esc(v)}" aria-pressed="${ui[key].includes(v)}">${esc(l)} (${n})</button>`).join('')}</div>`;
+    const pls = new Map(); for (const k of noPl) { const id = String(k.p.id); const x = pls.get(id) || { id, name: k.p.name, team: k.team, n: 0 }; x.n++; pls.set(id, x); }
+    const plList = [...pls.values()].sort((a, b) => (a.team < b.team ? -1 : a.team > b.team ? 1 : a.name.localeCompare(b.name))), offN = plList.filter(x => ui.xpl.includes(x.id)).length;
+    const plHtml = `<details class="labpl"${ui.plOpen ? ' open' : ''}><summary class="xs" data-lplopen><b>Players</b> · ${plList.length - offN} of ${plList.length} ticked</summary><div class="labbar"><button type="button" class="linkbtn xs" data-lplall="1">Tick all</button> · <button type="button" class="linkbtn xs" data-lplall="0">Untick all</button></div>${plList.map(x => `<label class="xs labchk"><input type="checkbox" data-lpl="${esc(x.id)}"${ui.xpl.includes(x.id) ? '' : ' checked'}> ${esc(x.name)} <span class="muted">${esc(x.team)} · ${x.n} play${x.n === 1 ? '' : 's'}</span></label>`).join('')}</details>`;
     const list = filtered(), mks = [...new Set(PLAYS.map(k => k.mk))].sort((a, b) => MKI(a) - MKI(b)), sname = ui.strat ? (allStrats().find(r => r.id === ui.strat) || {}).name : '';
     return `<h2 style="margin:6px 0 4px">${games.length ? `Tonight's plays · ${esc(dayTxt)}` : 'No upcoming games'}</h2>
-      <div class="labbar"><label class="field">Match <select class="in" data-lui="game"><option value="all">All ${games.length} games</option>${games.map(g => `<option value="${esc(String(g.id))}"${ui.game === String(g.id) ? ' selected' : ''}>${esc(gameTxt(g))}</option>`).join('')}</select></label>
-      </div>
-      <div class="labtog" role="group" aria-label="Markets"><button type="button" class="chip${ui.mks.length ? '' : ' on'}" data-lmk="all" aria-pressed="${!ui.mks.length}">All markets</button>${mks.map(m => `<button type="button" class="chip${ui.mks.includes(m) ? ' on' : ''}" data-lmk="${m}" aria-pressed="${ui.mks.includes(m)}">${esc(statOf(m)[1])} (${PLAYS.filter(k => k.mk === m).length})</button>`).join('')}</div>
+      ${chips('games', 'lgm', games.map(g => [String(g.id), gameTxt(g), byGame.get(String(g.id)) || 0]), `All ${games.length} games`, noGame.length)}
+      ${chips('mks', 'lmk', mks.map(m => [m, statOf(m)[1], byMk.get(m) || 0]), 'All markets', noMk.length)}
+      ${plHtml}
       <div class="labbar"><label class="xs labchk"><input type="checkbox" data-lui="cross"${ui.cross ? ' checked' : ''}> Crossovers only (2+ strategies)</label></div>
       ${ui.strat ? `<p class="xs labclash">Only plays for: ${esc(sname || '')} <button type="button" class="linkbtn xs" data-lclr>Show all</button></p>` : ''}
       <p class="xs muted" style="margin:0 0 6px">${list.length} play${list.length === 1 ? '' : 's'}, most strategies first. A crossover = the player fits more than one strategy. Near-duplicate strategies were merged in the research, but the rest can still overlap, so a crossover is not proof of a bigger edge. Alt line = the highest line he cleared in 85%+ of his last 20; each play's own −/+ moves it, for reference only. <b>Odds</b> = the lowest price worth taking if PropLab's model is right.</p>
-      ${list.length ? list.slice(0, shown).map(playHtml).join('') + (list.length > shown ? `<button type="button" class="btn" data-lmore>Show ${Math.min(LIMIT, list.length - shown)} more</button>` : '') : `<p class="xs muted">No plays match these filters.</p>${ui.strat || ui.game !== 'all' || ui.mks.length || ui.cross ? '<button type="button" class="btn" data-lreset>Clear all filters</button>' : ''}`}`;
+      ${list.length ? list.slice(0, shown).map(playHtml).join('') + (list.length > shown ? `<button type="button" class="btn" data-lmore>Show ${Math.min(LIMIT, list.length - shown)} more</button>` : '') : `<p class="xs muted">No plays match these filters.</p>${ui.strat || ui.games.length || ui.mks.length || ui.xpl.length || ui.cross ? '<button type="button" class="btn" data-lreset>Clear all filters</button>' : ''}`}`;
   }
   const yr = s_ => `${+s_ - 1}/${String(s_).slice(2)}`;
   const perTbl = r => `<table class="labt labper"><tr><th>Season</th><th>Games</th><th>Hit</th><th>Others</th><th>Alt</th><th>Model</th></tr>${['2024', '2025', '2026', '2027'].map(k => { const v = r.per[k]; if (!v) return '';
@@ -14913,6 +14926,16 @@ async function viewLab(root) {
   }
   const ownCfg = () => ({ id: '__own', stat: s.stat, pos: s.pos, minMin: s.minMin, starters: s.starters, conf: s.conf, c: s.c.filter(c => c.m), pf: s.pf, name: 'Your strategy' });
   let ownPlays = [];
+  // Update 161 (owner, 31 Dec): Build your own gets the same tick / untick filters: matches (none ticked = all) and players (all ticked)
+  function slateFilter(base, gk, xk, ok) {
+    const byG = new Map(), pls = new Map(), inPl = base.filter(k => !ui[gk].length || ui[gk].includes(String(k.g.id)));
+    for (const k of base.filter(k => !ui[xk].includes(String(k.p.id)))) byG.set(String(k.g.id), (byG.get(String(k.g.id)) || 0) + 1);
+    for (const k of inPl) { const id = String(k.p.id); const x = pls.get(id) || { id, name: k.p.name, team: k.team, n: 0 }; x.n++; pls.set(id, x); }
+    const list = inPl.filter(k => !ui[xk].includes(String(k.p.id))), pl = [...pls.values()].sort((a, b) => (a.team < b.team ? -1 : a.team > b.team ? 1 : a.name.localeCompare(b.name))), off = pl.filter(x => ui[xk].includes(x.id)).length;
+    const gs = games.filter(g => byG.has(String(g.id)) || ui[gk].includes(String(g.id))), allN = [...byG.values()].reduce((t, v) => t + v, 0);
+    const html = `<div class="labtog" role="group" aria-label="Matches"><button type="button" class="chip${ui[gk].length ? '' : ' on'}" data-ltg="${gk}" data-v="all" aria-pressed="${!ui[gk].length}">All games (${allN})</button>${gs.map(g => `<button type="button" class="chip${ui[gk].includes(String(g.id)) ? ' on' : ''}" data-ltg="${gk}" data-v="${esc(String(g.id))}" aria-pressed="${ui[gk].includes(String(g.id))}">${esc(gameTxt(g))} (${byG.get(String(g.id)) || 0})</button>`).join('')}</div>
+      <details class="labpl"${ui[ok] ? ' open' : ''}><summary class="xs" data-lpo="${ok}"><b>Players</b> · ${pl.length - off} of ${pl.length} ticked</summary><div class="labbar"><button type="button" class="linkbtn xs" data-lpa="${xk}" data-v="1" data-o="${ok}">Tick all</button> · <button type="button" class="linkbtn xs" data-lpa="${xk}" data-v="0" data-o="${ok}">Untick all</button></div>${pl.map(x => `<label class="xs labchk"><input type="checkbox" data-lpk="${xk}" data-o="${ok}" data-v="${esc(x.id)}"${ui[xk].includes(x.id) ? '' : ' checked'}> ${esc(x.name)} <span class="muted">${esc(x.team)} · ${x.n} play${x.n === 1 ? '' : 's'}</span></label>`).join('')}</details>`;
+    return { list, html }; }
   function drawOwnNow() {
     const cfg = ownCfg(), st = statOf(cfg.stat), out = [];
     for (const g of games) for (const [team, opp] of [[g.home, g.away], [g.away, g.home]]) {
@@ -14923,8 +14946,8 @@ async function viewLab(root) {
         if (fitsPlayer(cfg, p, R, st, ctx) == null || !condsOk(TN, cfg, ctx, opp)) continue;
         const vals = R.map(st[2]), alt = cfg.stat === 'dd' ? 0.5 : altLine(vals.slice(0, 20), +cfg.conf); if (alt == null) continue;
         out.push({ g, p, team, opp, ctx, mates, am: avg(R.slice(0, 10).map(r => r.min)), mk: cfg.stat, alt, main: cfg.stat === 'dd' ? 0.5 : mainLine(vals), vals, strats: [{ ...cfg, mine: true }], cand: candOf(p.id, g.id, st[4]) }); } }
-    ownPlays = out;
-    const el = $('#labnow'); if (el) el.innerHTML = `<h3 style="margin:12px 0 4px">Your strategy tonight (${out.length})</h3>${out.length ? out.slice(0, 40).map(playHtml).join('') : '<p class="xs muted">Nobody fits tonight. Loosen a condition (top 15, one condition, more positions, fewer minutes, fewer player filters).</p>'}`;
+    ownPlays = out; const fb = slateFilter(out, 'bgames', 'bxpl', 'bplOpen');
+    const el = $('#labnow'); if (el) el.innerHTML = `<h3 style="margin:12px 0 4px">Your strategy tonight (${fb.list.length}${fb.list.length !== out.length ? ` of ${out.length}` : ''})</h3>${out.length ? fb.html : ''}${fb.list.length ? fb.list.slice(0, 40).map(playHtml).join('') + (fb.list.length > 40 ? `<p class="xs muted">Showing 40 of ${fb.list.length}: tick fewer matches or players to see the rest.</p>` : '') : out.length ? '<p class="xs muted">No plays for the matches and players ticked.</p>' : '<p class="xs muted">Nobody fits tonight. Loosen a condition (top 15, one condition, more positions, fewer minutes, fewer player filters).</p>'}`;
   }
   function backtest(cfg, season) {
     const TT = tables[season], st = statOf(cfg.stat), r0 = () => ({ n: 0, alt: 0, main: 0 }), mineR = r0(), base = r0(), picks = [];
@@ -14951,11 +14974,13 @@ async function viewLab(root) {
   function draw() { drawTabs(); const b = $('#labbody');
     if (view === 'tonight') b.innerHTML = drawTonight(); else if (view === 'strats') b.innerHTML = drawStrats(); else if (view === 'saved') b.innerHTML = drawSaved(); else { b.innerHTML = drawOwn(); drawOwnNow(); } }
   draw();
-  const saveS = () => lsSet(KEY, s), saveUi = () => lsSet(UI, ui);
+  const saveS = () => lsSet(KEY, s), saveUi = () => { const { games: _g, xpl: _x, plOpen: _o, strat: _s, bgames: _bg, bxpl: _bx, bplOpen: _bo, ...keep } = ui; lsSet(UI, keep); };
   const setView = v => { view = v; shown = LIMIT; lsSet(VIEW, v); draw(); window.scrollTo(0, 0); };
   const findPlay = key => [...PLAYS, ...ownPlays].find(k => keyOf(k) === key);
   const btOpen = () => { const o = $('[data-lbout]'); return o && o.innerHTML; };
   root.addEventListener('change', e => { const t = e.target;
+    if (t.matches('[data-lpk]')) { const f = t.dataset.lpk, id = t.dataset.v; ui[f] = t.checked ? ui[f].filter(x => x !== id) : [...new Set([...ui[f], id])]; ui[t.dataset.o] = true; const y = window.scrollY; drawOwnNow(); window.scrollTo(0, y); return; }
+    if (t.matches('[data-lpl]')) { const id = t.dataset.lpl; ui.xpl = t.checked ? ui.xpl.filter(x => x !== id) : [...new Set([...ui.xpl, id])]; ui.plOpen = true; shown = LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.matches('[data-lui]')) { const f = t.dataset.lui; ui[f] = t.type === 'checkbox' ? t.checked : t.value; shown = LIMIT; saveUi(); draw(); }
     else if (t.matches('[data-lstart]')) { const r = allStrats().find(x => x.id === t.value); if (r) s = { ...s, ...copyCfg(r), edited: false }; else { s.from = ''; s.edited = false; } saveS(); draw(); }
     else if (t.matches('[data-lc]')) { const k = +t.dataset.lc, f = t.dataset.f; const c = { ...(s.c[k] || { m: '' }) }; c[f] = f === 'n' ? +t.value : t.value;
@@ -14969,12 +14994,19 @@ async function viewLab(root) {
     const lv = t.closest('[data-lv]'); if (lv) { if (lv.dataset.lv === 'tonight' && ui.strat) { ui.strat = ''; saveUi(); } setView(lv.dataset.lv); return; }
     const off = t.closest('[data-loff]'); if (off) { const key = off.dataset.lk, v = Math.max(-3, Math.min(3, (ui.offs[key] || 0) + +off.dataset.loff)); if (v) ui.offs[key] = v; else delete ui.offs[key]; saveUi();
       const card = off.closest('.labpick'), k = findPlay(key); if (card && k) card.outerHTML = playHtml(k); return; }
+    const bt = t.closest('[data-ltg]'); if (bt) { const f = bt.dataset.ltg, v = bt.dataset.v; ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; const y = window.scrollY; drawOwnNow(); window.scrollTo(0, y); return; }
+    const bp = t.closest('[data-lpa]'); if (bp) { const f = bp.dataset.lpa, ids = [...root.querySelectorAll(`[data-lpk="${f}"]`)].map(x => x.dataset.v); ui[f] = bp.dataset.v === '1' ? ui[f].filter(x => !ids.includes(x)) : [...new Set([...ui[f], ...ids])]; ui[bp.dataset.o] = true; const y = window.scrollY; if (f === 'xpl') draw(); else drawOwnNow(); window.scrollTo(0, y); return; }
+    const po = t.closest('[data-lpo]'); if (po) { ui[po.dataset.lpo] = !ui[po.dataset.lpo]; return; }
+    const tg = t.closest('[data-lgm],[data-lsd],[data-lrt]'); if (tg) { const [f, v] = tg.dataset.lgm != null ? ['games', tg.dataset.lgm] : tg.dataset.lsd != null ? ['sides', tg.dataset.lsd] : ['rates', tg.dataset.lrt];
+      ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; shown = LIMIT; saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    const pa = t.closest('[data-lplall]'); if (pa) { const ids = [...root.querySelectorAll('[data-lpl]')].map(x => x.dataset.lpl); ui.xpl = pa.dataset.lplall === '1' ? ui.xpl.filter(x => !ids.includes(x)) : [...new Set([...ui.xpl, ...ids])]; ui.plOpen = true; shown = LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    if (t.closest('[data-lplopen]')) { ui.plOpen = !ui.plOpen; return; }
     const tm = t.closest('[data-lmk]'), ts = t.closest('[data-lsmk]');
     if (tm || ts) { const f = tm ? 'mks' : 'smks', v = (tm || ts).dataset[tm ? 'lmk' : 'lsmk']; ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; shown = LIMIT; saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lmore]')) { shown += LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lclr]')) { ui.strat = ''; saveUi(); draw(); return; }
-    if (t.closest('[data-lreset]')) { Object.assign(ui, { strat: '', game: 'all', mks: [], cross: false }); shown = LIMIT; saveUi(); draw(); return; }
-    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.game = 'all'; ui.mks = []; ui.cross = false; saveUi(); setView('tonight'); return; }
+    if (t.closest('[data-lreset]')) { Object.assign(ui, { strat: '', games: [], mks: [], xpl: [], cross: false }); shown = LIMIT; saveUi(); draw(); return; }
+    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.games = []; ui.mks = []; ui.xpl = []; ui.cross = false; saveUi(); setView('tonight'); return; }
     const cu = t.closest('[data-lcust]'); if (cu) { const r = allStrats().find(x => x.id === cu.dataset.lcust); if (r) { s = { ...s, ...copyCfg(r), edited: false }; saveS(); } setView('own'); return; }
     const dm = t.closest('[data-ldelmine]'); if (dm) { mine = mine.filter(r => r.id !== dm.dataset.ldelmine); lsSet(MINE, mine); PLAYS = tonightPlays(); draw(); return; }
     const sv = t.closest('[data-lsave]'); if (sv) { const key = sv.dataset.lsave;
@@ -15268,6 +15300,9 @@ async function viewNflLab(root) {
   let s = { ...DEFCFG, ...lsGet(KEY, {}) }; if (!nflMarket(s.mk)) s.mk = DEFCFG.mk; if (!Array.isArray(s.c)) s.c = DEFCFG.c.slice(); while (s.c.length < 2) s.c.push(''); if (!Array.isArray(s.f)) s.f = [];
   let view = lsGet(VIEW, 'tonight'); if (!['tonight', 'strats', 'own', 'saved', 'data'].includes(view)) view = 'tonight';
   const ui = { game: 'all', mks: [], cross: false, strat: '', smks: [], offs: {}, side: 'all', minr: 'all', ...lsGet(UI, {}) }; for (const k of ['mks', 'smks']) if (!Array.isArray(ui[k])) ui[k] = []; if (!ui.offs || typeof ui.offs !== 'object') ui.offs = {}; ui.strat = ''; // Update 161 (owner, 30 Dec): a one-strategy view only lasts until you leave it
+  // Update 161 (owner, 31 Dec): tick several options at once and untick them. Matches, markets, sides, ratings = the ticked ones (none ticked = all);
+  // players = all ticked by default, untick to hide. Matches and players are for this slate only, so they are not kept between visits.
+  ui.games = []; ui.xpl = []; ui.bgames = []; ui.bxpl = []; for (const k of ['sides', 'rates']) if (!Array.isArray(ui[k])) ui[k] = []; delete ui.side; delete ui.minr; delete ui.game;
   let saved = lsGet(SAVED, []), mine = lsGet(MINE, []);
 
   /* ---- this round ---- */
@@ -15350,21 +15385,31 @@ async function viewNflLab(root) {
         <tr><td>Main</td><td>${word} ${k.sel.line}</td><td>${hr(k.sel.line, 5)}</td><td>${hr(k.sel.line, 10)}</td><td>${rm ? pct(rm.p) : '–'}</td><td>${need(rm && rm.p)}+</td></tr></table>`}
       <button type="button" class="btn labsave${isSaved(k) ? ' on' : ''}" data-lsave="${esc(keyOf(k))}">${isSaved(k) ? '★ Saved' : '☆ Save play'}</button></div>`;
   }
-  const filtered = () => PLAYS.filter(k => (ui.game === 'all' || String(k.g.id) === ui.game) && (!ui.mks.length || ui.mks.includes(k.mk)) && (!ui.cross || k.nfam >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat || r.fam === ui.strat))
-    && (ui.side === 'all' || k.side === ui.side) && (ui.minr === 'all' || k.strats.some(r => r.mine || (ui.minr === 'strong' ? r.rating === 'strong' : ['strong', 'moderate'].includes(r.rating)))));
+  const rateOf = k => { const rs = new Set(k.strats.map(r => (r.mine ? 'mine' : r.rating))); return rs; };
+  const filtered = skip => PLAYS.filter(k => (skip === 'game' || !ui.games.length || ui.games.includes(String(k.g.id))) && (skip === 'mk' || !ui.mks.length || ui.mks.includes(k.mk))
+    && (skip === 'player' || !ui.xpl.includes(String(k.p.id))) && (skip === 'side' || !ui.sides.length || ui.sides.includes(k.side)) && (skip === 'rate' || !ui.rates.length || [...rateOf(k)].some(r => ui.rates.includes(r)))
+    && (!ui.cross || k.nfam >= 2) && (!ui.strat || k.strats.some(r => r.id === ui.strat || r.fam === ui.strat)));
   const LIMIT = 50; let shown = LIMIT;
   function drawTonight() {
+    const countBy = (skip, key) => { const m = new Map(), l = filtered(skip); for (const k of l) { const v = key(k); m.set(v, (m.get(v) || 0) + 1); } return [l, m]; };
+    const [noMk, byMk] = countBy('mk', k => k.mk), [noGame, byGame] = countBy('game', k => String(k.g.id)), [noPl] = countBy('player', k => String(k.p.id));
+    const [noSide, bySide] = countBy('side', k => k.side), noRate = filtered('rate'), byRate = new Map(); for (const k of noRate) for (const r of rateOf(k)) byRate.set(r, (byRate.get(r) || 0) + 1);
+    const chips = (key, attr, opts, all, allN) => `<div class="labtog" role="group" aria-label="${esc(all)}"><button type="button" class="chip${ui[key].length ? '' : ' on'}" data-${attr}="all" aria-pressed="${!ui[key].length}">${esc(all)} (${allN})</button>${opts.map(([v, l, n]) => `<button type="button" class="chip${ui[key].includes(v) ? ' on' : ''}" data-${attr}="${esc(v)}" aria-pressed="${ui[key].includes(v)}">${esc(l)} (${n})</button>`).join('')}</div>`;
+    const pls = new Map(); for (const k of noPl) { const id = String(k.p.id); const x = pls.get(id) || { id, name: k.p.name, team: k.team, n: 0 }; x.n++; pls.set(id, x); }
+    const plList = [...pls.values()].sort((a, b) => (a.team < b.team ? -1 : a.team > b.team ? 1 : a.name.localeCompare(b.name))), offN = plList.filter(x => ui.xpl.includes(x.id)).length;
+    const plHtml = `<details class="labpl"${ui.plOpen ? ' open' : ''}><summary class="xs" data-lplopen><b>Players</b> · ${plList.length - offN} of ${plList.length} ticked</summary><div class="labbar"><button type="button" class="linkbtn xs" data-lplall="1">Tick all</button> · <button type="button" class="linkbtn xs" data-lplall="0">Untick all</button></div>${plList.map(x => `<label class="xs labchk"><input type="checkbox" data-lpl="${esc(x.id)}"${ui.xpl.includes(x.id) ? '' : ' checked'}> ${esc(x.name)} <span class="muted">${esc(x.team)} · ${x.n} play${x.n === 1 ? '' : 's'}</span></label>`).join('')}</details>`;
     const list = filtered(), mks = [...new Set(PLAYS.map(k => k.mk))].sort((a, b) => NFL_MKI(a) - NFL_MKI(b)), sname = ui.strat ? ((FAMS.find(f => f.id === ui.strat) || {}).name || (allStrats().find(r => r.id === ui.strat) || {}).name || ui.strat) : '';
     return `<h2 style="margin:6px 0 4px">${games.length ? `This round's plays · Week ${esc(String(WK))}` : 'No upcoming games'}</h2>
       ${!rankOK ? '<p class="xs labclash">No plays: the rankings this round needs are not available (see the warning above).</p>' : ''}
-      <div class="labbar"><label class="field">Match <select class="in" data-lui="game"><option value="all">All ${games.length} games</option>${games.map(g => `<option value="${esc(String(g.id))}"${ui.game === String(g.id) ? ' selected' : ''}>${esc(`${g.away} @ ${g.home}`)}</option>`).join('')}</select></label>
-      <label class="field">Side <select class="in" data-lui="side"><option value="all"${ui.side === 'all' ? ' selected' : ''}>Overs and Unders</option><option value="over"${ui.side === 'over' ? ' selected' : ''}>Overs only</option><option value="under"${ui.side === 'under' ? ' selected' : ''}>Unders only</option></select></label>
-      <label class="field">Evidence <select class="in" data-lui="minr"><option value="all"${ui.minr === 'all' ? ' selected' : ''}>Every validated rating</option><option value="mod"${ui.minr === 'mod' ? ' selected' : ''}>Moderate or Strong</option><option value="strong"${ui.minr === 'strong' ? ' selected' : ''}>Strong only</option></select></label></div>
-      <div class="labtog" role="group" aria-label="Markets"><button type="button" class="chip${ui.mks.length ? '' : ' on'}" data-lmk="all" aria-pressed="${!ui.mks.length}">All markets</button>${mks.map(m => `<button type="button" class="chip${ui.mks.includes(m) ? ' on' : ''}" data-lmk="${m}" aria-pressed="${ui.mks.includes(m)}">${esc(mkLabel(m))} (${PLAYS.filter(k => k.mk === m).length})</button>`).join('')}</div>
+      ${chips('games', 'lgm', games.map(g => [String(g.id), `${g.away} @ ${g.home}`, byGame.get(String(g.id)) || 0]), `All ${games.length} games`, noGame.length)}
+      ${chips('sides', 'lsd', [['over', 'Overs', bySide.get('over') || 0], ['under', 'Unders', bySide.get('under') || 0]], 'Overs and Unders', noSide.length)}
+      ${chips('rates', 'lrt', [['strong', 'Strong', byRate.get('strong') || 0], ['moderate', 'Moderate', byRate.get('moderate') || 0], ['preliminary', 'Preliminary', byRate.get('preliminary') || 0], ...(mine.length ? [['mine', 'My strategies', byRate.get('mine') || 0]] : [])], 'Every rating', noRate.length)}
+      ${chips('mks', 'lmk', mks.map(m => [m, mkLabel(m), byMk.get(m) || 0]), 'All markets', noMk.length)}
+      ${plHtml}
       <div class="labbar"><label class="xs labchk"><input type="checkbox" data-lui="cross"${ui.cross ? ' checked' : ''}> Crossovers only (2+ independent families)</label></div>
       ${ui.strat ? `<p class="xs labclash">Only plays for: ${esc(sname)} <button type="button" class="linkbtn xs" data-lclr>Show all</button></p>` : ''}
       <p class="xs muted" style="margin:0 0 6px">${list.length} play${list.length === 1 ? '' : 's'} from the validated strategies (reference-line artefacts are never shown). Lines are reference lines from his last 10 games, not bookmaker lines: main = his average rounded down + 0.5; alt = the line he went over (Over) or stayed under (Under) in 85%+ of his last 10, which from 10 games means 9 of 10. The −/+ moves a play's alt line, for reference only. <b>Odds</b> = the lowest price worth taking if PropLab's model is right. Ranks: 1 = highest value, this season, from games before this round.</p>
-      ${list.length ? list.slice(0, shown).map(playHtml).join('') + (list.length > shown ? `<button type="button" class="btn" data-lmore>Show ${Math.min(LIMIT, list.length - shown)} more</button>` : '') : `<p class="xs muted">No plays match these filters.</p>${ui.strat || ui.game !== 'all' || ui.mks.length || ui.cross || ui.side !== 'all' || ui.minr !== 'all' ? '<button type="button" class="btn" data-lreset>Clear all filters</button>' : ''}`}`;
+      ${list.length ? list.slice(0, shown).map(playHtml).join('') + (list.length > shown ? `<button type="button" class="btn" data-lmore>Show ${Math.min(LIMIT, list.length - shown)} more</button>` : '') : `<p class="xs muted">No plays match these filters.</p>${ui.strat || ui.games.length || ui.mks.length || ui.xpl.length || ui.cross || ui.sides.length || ui.rates.length ? '<button type="button" class="btn" data-lreset>Clear all filters</button>' : ''}`}`;
   }
 
   /* ---- this season's live records (recomputed from refreshed data) ---- */
@@ -15492,12 +15537,23 @@ async function viewNflLab(root) {
   }
   const ownCfg = () => ({ id: '__own', name: 'Your strategy', mk: s.mk, side: s.side === 'under' ? 'Under' : 'Over', line: nflMarket(s.mk)[4] ? 'main' : s.line, role: s.role, c: s.c.filter(Boolean), f: s.f.slice(), mine: true });
   let ownPlays = [];
+  // Update 161 (owner, 31 Dec): Build your own gets the same tick / untick filters: matches (none ticked = all) and players (all ticked)
+  function slateFilter(base, gk, xk, ok) {
+    const byG = new Map(), pls = new Map(), inPl = base.filter(k => !ui[gk].length || ui[gk].includes(String(k.g.id)));
+    for (const k of base.filter(k => !ui[xk].includes(String(k.p.id)))) byG.set(String(k.g.id), (byG.get(String(k.g.id)) || 0) + 1);
+    for (const k of inPl) { const id = String(k.p.id); const x = pls.get(id) || { id, name: k.p.name, team: k.team, n: 0 }; x.n++; pls.set(id, x); }
+    const list = inPl.filter(k => !ui[xk].includes(String(k.p.id))), pl = [...pls.values()].sort((a, b) => (a.team < b.team ? -1 : a.team > b.team ? 1 : a.name.localeCompare(b.name))), off = pl.filter(x => ui[xk].includes(x.id)).length;
+    const gs = games.filter(g => byG.has(String(g.id)) || ui[gk].includes(String(g.id))), allN = [...byG.values()].reduce((t, v) => t + v, 0);
+    const html = `<div class="labtog" role="group" aria-label="Matches"><button type="button" class="chip${ui[gk].length ? '' : ' on'}" data-ltg="${gk}" data-v="all" aria-pressed="${!ui[gk].length}">All games (${allN})</button>${gs.map(g => `<button type="button" class="chip${ui[gk].includes(String(g.id)) ? ' on' : ''}" data-ltg="${gk}" data-v="${esc(String(g.id))}" aria-pressed="${ui[gk].includes(String(g.id))}">${esc(`${g.away} @ ${g.home}`)} (${byG.get(String(g.id)) || 0})</button>`).join('')}</div>
+      <details class="labpl"${ui[ok] ? ' open' : ''}><summary class="xs" data-lpo="${ok}"><b>Players</b> · ${pl.length - off} of ${pl.length} ticked</summary><div class="labbar"><button type="button" class="linkbtn xs" data-lpa="${xk}" data-v="1" data-o="${ok}">Tick all</button> · <button type="button" class="linkbtn xs" data-lpa="${xk}" data-v="0" data-o="${ok}">Untick all</button></div>${pl.map(x => `<label class="xs labchk"><input type="checkbox" data-lpk="${xk}" data-o="${ok}" data-v="${esc(x.id)}"${ui[xk].includes(x.id) ? '' : ' checked'}> ${esc(x.name)} <span class="muted">${esc(x.team)} · ${x.n} play${x.n === 1 ? '' : 's'}</span></label>`).join('')}</details>`;
+    return { list, html }; }
   function drawOwnNow() { const el = $('#labnow'); if (!el) return; const cfg = ownCfg(), side = cfg.side.toLowerCase(), out = [], m = nflMarket(cfg.mk);
     if (rankOK) for (const g of games) for (const [team, opp] of [[g.home, g.away], [g.away, g.home]]) for (const p of players.filter(x => x.team === team && x.current !== false && x.group.toUpperCase() === m[2])) {
       if (cands.length && !modelHas.has(`${p.id}|${g.id}`)) continue; if (isConfirmedOut(injuryStatus(p, g.id))) continue; const sel = nextSel(p, cfg.mk, g, team, opp); if (!sel) continue;
       let ctx = null; const ctxFn = () => (ctx ||= injCtx(IX, sel, regularsOf)); if (!fitsStrat(cfg, sel, ctxFn)) continue;
       out.push({ g, p, team, opp, sel, mk: cfg.mk, side, yn: !!m[4], strats: [cfg], ctx: ctxFn(), alt: m[4] ? null : lineFor(sel, side, cfg.line === 'main' ? 85 : cfg.line), cand: candOf(p.id, g.id, cfg.mk) }); }
-    ownPlays = out; el.innerHTML = `<h3 style="margin:12px 0 4px">Your strategy this round (${out.length})</h3>${out.length ? out.slice(0, 40).map(playHtml).join('') : '<p class="xs muted">Nobody fits this round. Loosen a condition (top 10, one condition, fewer filters).</p>'}`; }
+    ownPlays = out; const fb = slateFilter(out, 'bgames', 'bxpl', 'bplOpen');
+    el.innerHTML = `<h3 style="margin:12px 0 4px">Your strategy this round (${fb.list.length}${fb.list.length !== out.length ? ` of ${out.length}` : ''})</h3>${out.length ? fb.html : ''}${fb.list.length ? fb.list.slice(0, 40).map(playHtml).join('') + (fb.list.length > 40 ? `<p class="xs muted">Showing 40 of ${fb.list.length}: tick fewer matches or players to see the rest.</p>` : '') : out.length ? '<p class="xs muted">No plays for the matches and players ticked.</p>' : '<p class="xs muted">Nobody fits this round. Loosen a condition (top 10, one condition, fewer filters).</p>'}`; }
   function backtest(cfg) { const side = cfg.side.toLowerCase(), grp = cfg.mk.split('_')[0], res = {}, picks = []; let skipped = 0;
     for (const x of selsFor(cfg.mk, [S - 1, S])) { if (!roleOk(grp, cfg.role, x)) continue; let ctx = null, ok = true;
       for (const k of cfg.f) { const f = nflFilter(k); const v = f ? f[3](x, (ctx ||= injCtx(IX, x, regularsOf))) : null; if (v == null) { ok = null; break; } if (!v) { ok = false; break; } }
@@ -15518,12 +15574,14 @@ async function viewNflLab(root) {
   function draw() { drawTabs(); const b = $('#labbody');
     if (view === 'tonight') b.innerHTML = drawTonight(); else if (view === 'strats') b.innerHTML = drawStrats(); else if (view === 'saved') b.innerHTML = drawSaved(); else if (view === 'data') b.innerHTML = drawData(); else { b.innerHTML = drawOwn(); drawOwnNow(); } }
   draw();
-  const saveS = () => lsSet(KEY, s), saveUi = () => lsSet(UI, ui);
+  const saveS = () => lsSet(KEY, s), saveUi = () => { const { games: _g, xpl: _x, plOpen: _o, strat: _s, bgames: _bg, bxpl: _bx, bplOpen: _bo, ...keep } = ui; lsSet(UI, keep); };
   const setView = v => { view = v; shown = LIMIT; lsSet(VIEW, v === 'data' ? 'tonight' : v); draw(); window.scrollTo(0, 0); };
   const findPlay = key => [...PLAYS, ...ownPlays].find(k => keyOf(k) === key);
   const btOpen = () => { const o = $('[data-lbout]'); return o && o.innerHTML; };
   const copyCfg = r => ({ from: r.id || '', mk: r.mk, side: (r.side || 'Over').toLowerCase(), line: r.line || 'main', role: r.role || 'all', c: [...(r.c || []), '', ''].slice(0, 2), f: (r.f || []).slice() });
   root.addEventListener('change', e => { const t = e.target;
+    if (t.matches('[data-lpk]')) { const f = t.dataset.lpk, id = t.dataset.v; ui[f] = t.checked ? ui[f].filter(x => x !== id) : [...new Set([...ui[f], id])]; ui[t.dataset.o] = true; const y = window.scrollY; drawOwnNow(); window.scrollTo(0, y); return; }
+    if (t.matches('[data-lpl]')) { const id = t.dataset.lpl; ui.xpl = t.checked ? ui.xpl.filter(x => x !== id) : [...new Set([...ui.xpl, id])]; ui.plOpen = true; shown = LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.matches('[data-lui]')) { const f = t.dataset.lui; ui[f] = t.type === 'checkbox' ? t.checked : t.value; shown = LIMIT; saveUi(); draw(); }
     else if (t.matches('[data-lstart]')) { const r = allStrats().find(x => x.id === t.value); if (r) s = { ...s, ...copyCfg(r), edited: false }; else { s.from = ''; s.edited = false; } saveS(); draw(); }
     else if (t.matches('[data-lc]')) { const k = +t.dataset.lc, f = t.dataset.f, cur = s.c[k] ? condParts(s.c[k]) : null, mi = cur ? measInfo(cur.m) : null;
@@ -15539,12 +15597,19 @@ async function viewNflLab(root) {
     const lv2 = t.closest('[data-lv2]'); if (lv2) { e.preventDefault(); setView(lv2.dataset.lv2); return; }
     const off = t.closest('[data-loff]'); if (off) { const key = off.dataset.lk, v = Math.max(-3, Math.min(3, (ui.offs[key] || 0) + +off.dataset.loff)); if (v) ui.offs[key] = v; else delete ui.offs[key]; saveUi();
       const card = off.closest('.labpick'), k = findPlay(key); if (card && k) card.outerHTML = playHtml(k); return; }
+    const bt = t.closest('[data-ltg]'); if (bt) { const f = bt.dataset.ltg, v = bt.dataset.v; ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; const y = window.scrollY; drawOwnNow(); window.scrollTo(0, y); return; }
+    const bp = t.closest('[data-lpa]'); if (bp) { const f = bp.dataset.lpa, ids = [...root.querySelectorAll(`[data-lpk="${f}"]`)].map(x => x.dataset.v); ui[f] = bp.dataset.v === '1' ? ui[f].filter(x => !ids.includes(x)) : [...new Set([...ui[f], ...ids])]; ui[bp.dataset.o] = true; const y = window.scrollY; if (f === 'xpl') draw(); else drawOwnNow(); window.scrollTo(0, y); return; }
+    const po = t.closest('[data-lpo]'); if (po) { ui[po.dataset.lpo] = !ui[po.dataset.lpo]; return; }
+    const tg = t.closest('[data-lgm],[data-lsd],[data-lrt]'); if (tg) { const [f, v] = tg.dataset.lgm != null ? ['games', tg.dataset.lgm] : tg.dataset.lsd != null ? ['sides', tg.dataset.lsd] : ['rates', tg.dataset.lrt];
+      ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; shown = LIMIT; saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    const pa = t.closest('[data-lplall]'); if (pa) { const ids = [...root.querySelectorAll('[data-lpl]')].map(x => x.dataset.lpl); ui.xpl = pa.dataset.lplall === '1' ? ui.xpl.filter(x => !ids.includes(x)) : [...new Set([...ui.xpl, ...ids])]; ui.plOpen = true; shown = LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
+    if (t.closest('[data-lplopen]')) { ui.plOpen = !ui.plOpen; return; }
     const tm = t.closest('[data-lmk]'), ts = t.closest('[data-lsmk]');
     if (tm || ts) { const f = tm ? 'mks' : 'smks', v = (tm || ts).dataset[tm ? 'lmk' : 'lsmk']; ui[f] = v === 'all' ? [] : ui[f].includes(v) ? ui[f].filter(x => x !== v) : [...ui[f], v]; shown = LIMIT; saveUi(); const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lmore]')) { shown += LIMIT; const y = window.scrollY; draw(); window.scrollTo(0, y); return; }
     if (t.closest('[data-lclr]')) { ui.strat = ''; saveUi(); draw(); return; }
-    if (t.closest('[data-lreset]')) { Object.assign(ui, { strat: '', game: 'all', mks: [], cross: false, side: 'all', minr: 'all' }); shown = LIMIT; saveUi(); draw(); return; }
-    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.game = 'all'; ui.mks = []; ui.cross = false; ui.side = 'all'; ui.minr = 'all'; saveUi(); setView('tonight'); return; }
+    if (t.closest('[data-lreset]')) { Object.assign(ui, { strat: '', games: [], mks: [], xpl: [], cross: false, sides: [], rates: [] }); shown = LIMIT; saveUi(); draw(); return; }
+    const sh = t.closest('[data-lshow]'); if (sh) { ui.strat = sh.dataset.lshow; ui.games = []; ui.mks = []; ui.xpl = []; ui.cross = false; ui.sides = []; ui.rates = []; saveUi(); setView('tonight'); return; }
     const cu = t.closest('[data-lcust]'); if (cu) { const r = allStrats().find(x => x.id === cu.dataset.lcust); if (r) { s = { ...s, ...copyCfg(r), edited: false }; saveS(); } setView('own'); return; }
     const dm = t.closest('[data-ldelmine]'); if (dm) { mine = mine.filter(r => r.id !== dm.dataset.ldelmine); lsSet(MINE, mine); PLAYS = tonightPlays(); draw(); return; }
     const sv = t.closest('[data-lsave]'); if (sv) { const key = sv.dataset.lsave;
