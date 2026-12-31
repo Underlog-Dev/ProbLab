@@ -1171,6 +1171,118 @@
 "from": "Atlanta United",
 "to": null,
 "kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Abdoulaye Doucouré",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Brian Romero",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Cayman Togashi",
+"from": "Atlanta United",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Djibril Diani",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Fafà Picault",
+"from": "Atlanta United",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Liel Abada",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Sérgio Santos",
+"from": "Atlanta United",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Tim Ream",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Tyger Smalls",
+"from": "Charlotte FC",
+"to": null,
+"kind": "left the squad list (reason not recorded)"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Kaiden Moore",
+"from": null,
+"to": "Atlanta United",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Braden Dunham",
+"from": null,
+"to": "Atlanta United",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Italo Jenkins",
+"from": null,
+"to": "Atlanta United",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Chituru Odunze",
+"from": null,
+"to": "Charlotte FC",
+"kind": "joined the squad list"
+},
+{
+"date": "2026-12-31",
+"league": "mls",
+"player": "Obinna Nwobodo",
+"from": null,
+"to": "Austin FC",
+"kind": "joined the squad list"
 }
 ]
 }
